@@ -2,6 +2,7 @@ package com.wordclone.service;
 
 import com.wordclone.model.DocumentContent;
 import org.apache.poi.xwpf.usermodel.*;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STHighlightColor;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -43,8 +44,8 @@ public class DocxService {
                         docRun.setColor(color != null ? "#" + color : "#000000");
 
                         // Background color (highlight)
-                        String highlight = run.getTextHighlightColor();
-                        docRun.setBackgroundColor(highlight != null ? highlight : "");
+                        STHighlightColor.Enum highlight = run.getTextHighlightColor();
+                        docRun.setBackgroundColor(highlight != null ? highlight.toString() : "");
 
                         runs.add(docRun);
                     }
@@ -124,7 +125,12 @@ public class DocxService {
                 // Background color (highlight)
                 String bgColor = docRun.getBackgroundColor();
                 if (bgColor != null && !bgColor.isEmpty()) {
-                    run.setTextHighlightColor(bgColor);
+                    try {
+                        STHighlightColor.Enum highlightColor = STHighlightColor.Enum.forString(bgColor);
+                        run.setTextHighlightColor(highlightColor);
+                    } catch (Exception e) {
+                        // Invalid highlight color, skip
+                    }
                 }
             }
         }

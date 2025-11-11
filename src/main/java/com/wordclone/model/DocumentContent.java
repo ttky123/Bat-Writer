@@ -1,0 +1,37 @@
+package com.wordclone.model;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class DocumentContent {
+    private List<Paragraph> paragraphs;
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Paragraph {
+        private List<Run> runs;
+        private String alignment;
+        private int indentation;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Run {
+        private String text;
+        private boolean bold;
+        private boolean italic;
+        private boolean underline;
+        private String fontFamily;
+        private int fontSize;
+        private String color;
+        private String backgroundColor;
+    }
+}

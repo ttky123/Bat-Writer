@@ -1,0 +1,161 @@
+package com.wordclone.service;
+
+import com.wordclone.model.DocumentContent;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.xwpf.usermodel.*;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.*;
+import org.springframework.stereotype.Service;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.List;
+
+@Slf4j
+@Service
+public class DocxService {
+
+    /**
+     * Read DOCX file and convert to JSON structure
+     */
+    public DocumentContent readDocx(InputStream inputStream) throws IOException {
+        List<DocumentContent.Paragraph> paragraphs = new ArrayList<>();
+
+        try (XWPFDocument document = new XWPFDocument(inputStream)) {
+            for (XWPFParagraph para : document.getParagraphs()) {
+                List<DocumentContent.Run> runs = new ArrayList<>();
+
+                for (XWPFRun run : para.getRuns()) {
+                    String text = run.getText(0);
+                    if (text != null) {
+                        DocumentContent.Run docRun = new DocumentContent.Run();
+                        docRun.setText(text);
+                        docRun.setBold(run.isBold());
+                        docRun.setItalic(run.isItalic());
+                        docRun.setUnderline(run.getUnderline() != UnderlinePatterns.NONE);
+
+                        // Font settings
+                        String fontFamily = run.getFontFamily();
+                        docRun.setFontFamily(fontFamily != null ? fontFamily : "Calibri");
+
+                        int fontSize = run.getFontSize();
+                        docRun.setFontSize(fontSize > 0 ? fontSize : 11);
+
+                        // Color
+                        String color = run.getColor();
+                        docRun.setColor(color != null ? "#" + color : "#000000");
+
+                        runs.add(docRun);
+                    }
+                }
+
+                // Paragraph properties
+                DocumentContent.Paragraph docParagraph = new DocumentContent.Paragraph();
+                docParagraph.setRuns(runs);
+
+                // Alignment
+                ParagraphAlignment alignment = para.getAlignment();
+                docParagraph.setAlignment(alignment != null ? alignment.name() : "LEFT");
+
+                // Indentation (in twips, convert to pixels)
+                int indentation = para.getIndentationLeft();
+                docParagraph.setIndentation(indentation / 20); // Convert twips to points
+
+                paragraphs.add(docParagraph);
+            }
+        }
+
+        DocumentContent content = new DocumentContent();
+        content.setParagraphs(paragraphs);
+        return content;
+    }
+
+    /**
+     * Write JSON structure to DOCX file
+     */
+    public byte[] writeDocx(DocumentContent content) throws IOException {
+        XWPFDocument document = new XWPFDocument();
+
+        for (DocumentContent.Paragraph docParagraph : content.getParagraphs()) {
+            XWPFParagraph paragraph = document.createParagraph();
+
+            // Set alignment
+            try {
+                ParagraphAlignment alignment = ParagraphAlignment.valueOf(docParagraph.getAlignment().toUpperCase());
+                paragraph.setAlignment(alignment);
+            } catch (Exception e) {
+                paragraph.setAlignment(ParagraphAlignment.LEFT);
+            }
+
+            // Set indentation
+            if (docParagraph.getIndentation() > 0) {
+                paragraph.setIndentationLeft(docParagraph.getIndentation() * 20); // Convert points to twips
+            }
+
+            // Add runs
+            for (DocumentContent.Run docRun : docParagraph.getRuns()) {
+                XWPFRun run = paragraph.createRun();
+                run.setText(docRun.getText());
+                run.setBold(docRun.isBold());
+                run.setItalic(docRun.isItalic());
+
+                if (docRun.isUnderline()) {
+                    run.setUnderline(UnderlinePatterns.SINGLE);
+                }
+
+                // Font settings
+                run.setFontFamily(docRun.getFontFamily());
+                run.setFontSize(docRun.getFontSize());
+
+                // Color (remove # prefix if present)
+                String color = docRun.getColor();
+                if (color != null && color.startsWith("#")) {
+                    color = color.substring(1);
+                }
+                if (color != null && !color.isEmpty()) {
+                    run.setColor(color);
+                }
+            }
+        }
+
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        document.write(outputStream);
+        document.close();
+
+        return outputStream.toByteArray();
+    }
+
+    /**
+     * Create a blank document
+     */
+    public DocumentContent createBlankDocument() {
+        DocumentContent content = new DocumentContent();
+        List<DocumentContent.Paragraph> paragraphs = new ArrayList<>();
+
+        // Add one empty paragraph
+        DocumentContent.Paragraph paragraph = new DocumentContent.Paragraph();
+        List<DocumentContent.Run> runs = new ArrayList<>();
+
+        DocumentContent.Run run = new DocumentContent.Run();
+        run.setText("");
+        run.setBold(false);
+        run.setItalic(false);
+        run.setUnderline(false);
+        run.setFontFamily("Calibri");
+        run.setFontSize(11);
+        run.setColor("#000000");
+
+        runs.add(run);
+        paragraph.setRuns(runs);
+        paragraph.setAlignment("LEFT");
+        paragraph.setIndentation(0);
+
+        paragraphs.add(paragraph);
+        content.setParagraphs(paragraphs);
+
+        return content;
+    }
+}

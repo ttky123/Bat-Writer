@@ -127,7 +127,7 @@ public class DocxService {
                 if (bgColor != null && !bgColor.isEmpty()) {
                     try {
                         STHighlightColor.Enum highlightColor = STHighlightColor.Enum.forString(bgColor);
-                        run.setTextHighlightColor(highlightColor);
+                        run.setTextHighlightColor(highlightColor.toString());
                     } catch (Exception e) {
                         // Invalid highlight color, skip
                     }

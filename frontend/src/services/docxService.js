@@ -65,6 +65,9 @@ class DocxService {
 
     console.log('Java process PID:', this.javaProcess.pid);
 
+    // Buffer for incomplete JSON lines
+    let stdoutBuffer = '';
+
     // Wait for "ready" message
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
@@ -74,14 +77,19 @@ class DocxService {
 
       let readyReceived = false;
 
-      // Handle stdout (responses)
+      // Handle stdout (responses) - may come in multiple chunks
       const stdoutHandler = (data) => {
-        const output = data.toString();
-        console.log('Java stdout:', output);
+        // Append to buffer
+        stdoutBuffer += data.toString();
 
-        const lines = output.split('\n').filter(line => line.trim());
+        // Process complete lines (ending with \n)
+        let newlineIndex;
+        while ((newlineIndex = stdoutBuffer.indexOf('\n')) !== -1) {
+          const line = stdoutBuffer.substring(0, newlineIndex).trim();
+          stdoutBuffer = stdoutBuffer.substring(newlineIndex + 1);
 
-        lines.forEach(line => {
+          if (!line) continue;
+
           try {
             const response = JSON.parse(line);
             console.log('Parsed response:', response);
@@ -96,9 +104,10 @@ class DocxService {
               this.handleResponse(response);
             }
           } catch (e) {
-            console.log('Non-JSON output (probably log):', line);
+            console.error('Failed to parse JSON:', line);
+            console.error('Parse error:', e.message);
           }
-        });
+        }
       };
 
       let stderrOutput = '';

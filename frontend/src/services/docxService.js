@@ -1,0 +1,190 @@
+/**
+ * DOCX Service for communicating with Java backend via IPC (stdin/stdout)
+ * No network dependencies - pure process communication
+ */
+
+class DocxService {
+  constructor() {
+    this.javaProcess = null;
+    this.responseCallbacks = new Map();
+    this.requestId = 0;
+  }
+
+  /**
+   * Start Java backend process
+   */
+  async startBackend() {
+    // Check if running in Electron
+    if (!window.require) {
+      throw new Error('Not running in Electron environment');
+    }
+
+    const { spawn } = window.require('child_process');
+    const path = window.require('path');
+    const fs = window.require('fs');
+
+    // Find JAR file
+    const jarPath = path.join(__dirname, '../../target/word-clone-1.0.0.jar');
+
+    if (!fs.existsSync(jarPath)) {
+      throw new Error(`JAR file not found at: ${jarPath}`);
+    }
+
+    console.log('Starting Java backend...');
+
+    // Spawn Java process
+    this.javaProcess = spawn('java', ['-jar', jarPath], {
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+
+    // Handle stdout (responses)
+    this.javaProcess.stdout.on('data', (data) => {
+      const lines = data.toString().split('\n').filter(line => line.trim());
+
+      lines.forEach(line => {
+        try {
+          const response = JSON.parse(line);
+          this.handleResponse(response);
+        } catch (e) {
+          console.error('Error parsing response:', e, line);
+        }
+      });
+    });
+
+    // Handle stderr
+    this.javaProcess.stderr.on('data', (data) => {
+      console.error('Java Backend Error:', data.toString());
+    });
+
+    // Handle process exit
+    this.javaProcess.on('close', (code) => {
+      console.log(`Java backend exited with code ${code}`);
+      this.javaProcess = null;
+    });
+
+    // Wait for "ready" message
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        reject(new Error('Backend startup timeout'));
+      }, 10000);
+
+      const handler = (response) => {
+        if (response.command === 'ready') {
+          clearTimeout(timeout);
+          console.log('Java backend ready');
+          resolve();
+        }
+      };
+
+      // Temporarily store the ready handler
+      this._readyHandler = handler;
+      const originalHandler = this.handleResponse.bind(this);
+      this.handleResponse = (response) => {
+        if (response.command === 'ready') {
+          handler(response);
+          this.handleResponse = originalHandler;
+        } else {
+          originalHandler(response);
+        }
+      };
+    });
+  }
+
+  /**
+   * Send command to Java backend
+   */
+  sendCommand(command, data) {
+    return new Promise((resolve, reject) => {
+      if (!this.javaProcess) {
+        reject(new Error('Java backend not started'));
+        return;
+      }
+
+      const requestId = ++this.requestId;
+      const request = {
+        id: requestId,
+        command: command,
+        data: data
+      };
+
+      // Store callback
+      this.responseCallbacks.set(command, { resolve, reject });
+
+      // Send to Java
+      const json = JSON.stringify(request) + '\n';
+      this.javaProcess.stdin.write(json);
+    });
+  }
+
+  /**
+   * Handle response from Java backend
+   */
+  handleResponse(response) {
+    const callback = this.responseCallbacks.get(response.command);
+
+    if (callback) {
+      this.responseCallbacks.delete(response.command);
+
+      if (response.success) {
+        callback.resolve(response.data);
+      } else {
+        callback.reject(new Error(response.error));
+      }
+    }
+  }
+
+  /**
+   * Read DOCX file
+   */
+  async readDocx(filePath) {
+    const fs = window.require('fs');
+
+    // Read file as buffer
+    const fileBuffer = fs.readFileSync(filePath);
+
+    // Convert to base64
+    const base64Data = fileBuffer.toString('base64');
+
+    // Send to Java backend
+    return await this.sendCommand('read', base64Data);
+  }
+
+  /**
+   * Write DOCX file
+   */
+  async writeDocx(documentContent, filePath) {
+    // Send to Java backend
+    const base64Data = await this.sendCommand('write', documentContent);
+
+    // Decode base64 and write to file
+    const fs = window.require('fs');
+    const buffer = Buffer.from(base64Data, 'base64');
+    fs.writeFileSync(filePath, buffer);
+  }
+
+  /**
+   * Create new blank document
+   */
+  async createNewDocument() {
+    return await this.sendCommand('new', null);
+  }
+
+  /**
+   * Health check
+   */
+  async healthCheck() {
+    return await this.sendCommand('health', null);
+  }
+
+  /**
+   * Stop Java backend
+   */
+  stopBackend() {
+    if (this.javaProcess) {
+      this.javaProcess.kill();
+      this.javaProcess = null;
+    }
+  }
+}
+
+export default new DocxService();

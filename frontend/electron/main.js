@@ -1,38 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
-const { spawn } = require('child_process');
-const fs = require('fs');
 
 let mainWindow;
-let javaProcess;
-
-// Start Java backend
-function startJavaBackend() {
-    const jarPath = path.join(__dirname, '../../target/word-clone-1.0.0.jar');
-
-    // Check if JAR exists
-    if (!fs.existsSync(jarPath)) {
-        console.log('JAR file not found, backend will need to be started manually');
-        return null;
-    }
-
-    console.log('Starting Java backend...');
-    const java = spawn('java', ['-jar', jarPath]);
-
-    java.stdout.on('data', (data) => {
-        console.log(`Java Backend: ${data}`);
-    });
-
-    java.stderr.on('data', (data) => {
-        console.error(`Java Backend Error: ${data}`);
-    });
-
-    java.on('close', (code) => {
-        console.log(`Java backend exited with code ${code}`);
-    });
-
-    return java;
-}
 
 function createWindow() {
     mainWindow = new BrowserWindow({
@@ -61,13 +30,7 @@ function createWindow() {
 
 // App lifecycle
 app.whenReady().then(() => {
-    // Start Java backend
-    javaProcess = startJavaBackend();
-
-    // Wait a bit for backend to start
-    setTimeout(() => {
-        createWindow();
-    }, 3000);
+    createWindow();
 
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {
@@ -79,13 +42,6 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
         app.quit();
-    }
-});
-
-app.on('before-quit', () => {
-    // Kill Java backend
-    if (javaProcess) {
-        javaProcess.kill();
     }
 });
 

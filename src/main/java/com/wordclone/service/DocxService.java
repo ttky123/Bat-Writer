@@ -40,10 +40,12 @@ public class DocxService {
 
                         // Get font size - try multiple methods for compatibility with different DOCX formats
                         int fontSize = -1;
+                        String fontSizeMethod = "none";
 
                         // Method 1: Try getFontSize()
                         try {
                             fontSize = run.getFontSize();
+                            if (fontSize > 0) fontSizeMethod = "getFontSize";
                         } catch (Exception e) {
                             // Ignore
                         }
@@ -54,6 +56,7 @@ public class DocxService {
                                 Double fontSizeDouble = run.getFontSizeAsDouble();
                                 if (fontSizeDouble != null && fontSizeDouble > 0) {
                                     fontSize = fontSizeDouble.intValue();
+                                    fontSizeMethod = "getFontSizeAsDouble";
                                 }
                             } catch (Exception e) {
                                 // Ignore
@@ -69,6 +72,7 @@ public class DocxService {
                                     Object szValueObj = rPr.getSzArray(0).getVal();
                                     if (szValueObj instanceof BigInteger) {
                                         fontSize = ((BigInteger) szValueObj).intValue() / 2;
+                                        fontSizeMethod = "CTR.getSzArray";
                                     }
                                 }
                             } catch (Exception e) {
@@ -76,7 +80,15 @@ public class DocxService {
                             }
                         }
 
-                        docRun.setFontSize(fontSize > 0 ? fontSize : 11);
+                        int finalFontSize = fontSize > 0 ? fontSize : 11;
+                        docRun.setFontSize(finalFontSize);
+
+                        // Debug logging
+                        if (text != null && text.length() > 0) {
+                            System.err.println("DEBUG: text='" + text.substring(0, Math.min(20, text.length())) +
+                                "' fontSize=" + finalFontSize + " (method=" + fontSizeMethod +
+                                ", raw=" + fontSize + ")");
+                        }
 
                         // Color
                         String color = run.getColor();

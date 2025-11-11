@@ -24,13 +24,28 @@ class DocxService {
     const fs = window.require('fs');
 
     // Find JAR file
-    const jarPath = path.join(__dirname, '../../target/word-clone-1.0.0.jar');
+    // In development: running from frontend directory, go up to project root
+    // Try multiple possible paths
+    const possiblePaths = [
+      path.join(process.cwd(), '../target/word-clone-1.0.0.jar'),  // from frontend dir
+      path.join(process.cwd(), 'target/word-clone-1.0.0.jar'),     // from project root
+      path.resolve(__dirname, '../../target/word-clone-1.0.0.jar') // relative to this file
+    ];
 
-    if (!fs.existsSync(jarPath)) {
-      throw new Error(`JAR file not found at: ${jarPath}`);
+    let jarPath = null;
+    for (const testPath of possiblePaths) {
+      if (fs.existsSync(testPath)) {
+        jarPath = testPath;
+        break;
+      }
     }
 
-    console.log('Starting Java backend...');
+    if (!jarPath) {
+      const searchedPaths = possiblePaths.join('\n  - ');
+      throw new Error(`JAR file not found. Searched in:\n  - ${searchedPaths}\n\nPlease run 'mvn clean package' from project root.`);
+    }
+
+    console.log('Starting Java backend from:', jarPath);
 
     // Spawn Java process
     this.javaProcess = spawn('java', ['-jar', jarPath], {

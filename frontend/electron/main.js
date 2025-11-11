@@ -15,11 +15,19 @@ function createWindow() {
         icon: path.join(__dirname, '../public/icon.png')
     });
 
+    // Check if in development mode
+    // In development, Vite server is running and dist folder may not exist
+    const isDev = process.env.NODE_ENV === 'development' ||
+                  !app.isPackaged ||
+                  process.argv.includes('--dev');
+
     // Load the app
-    if (process.env.NODE_ENV === 'development') {
+    if (isDev) {
+        console.log('Development mode - loading from Vite server');
         mainWindow.loadURL('http://localhost:5173');
         mainWindow.webContents.openDevTools();
     } else {
+        console.log('Production mode - loading from dist');
         mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
     }
 

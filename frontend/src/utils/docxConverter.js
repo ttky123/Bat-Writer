@@ -258,37 +258,41 @@ export function documentContentToHtml(docContent) {
 
     paragraph.runs.forEach(run => {
       let text = run.text || '';
-      let style = '';
 
       // Build inline styles
       const styles = [];
       if (run.color && run.color !== '#000000') {
         styles.push(`color: ${run.color}`);
       }
-      if (run.backgroundColor) {
+      if (run.backgroundColor && run.backgroundColor !== '') {
         styles.push(`background-color: ${run.backgroundColor}`);
       }
       if (run.fontFamily && run.fontFamily !== 'Calibri') {
-        styles.push(`font-family: ${run.fontFamily}`);
+        styles.push(`font-family: '${run.fontFamily}'`);
       }
       if (run.fontSize && run.fontSize !== 11) {
         styles.push(`font-size: ${run.fontSize}pt`);
       }
 
-      if (styles.length > 0) {
-        style = ` style="${styles.join('; ')}"`;
+      const styleAttr = styles.length > 0 ? ` style="${styles.join('; ')}"` : '';
+
+      // Always wrap in span with styles if there are any styles
+      if (styleAttr) {
+        text = `<span${styleAttr}>${text}</span>`;
       }
 
-      // Wrap with formatting tags
-      if (run.bold) text = `<strong${style}>${text}</strong>`;
-      else if (run.italic) text = `<em${style}>${text}</em>`;
-      else if (style) text = `<span${style}>${text}</span>`;
-
-      if (run.underline && !run.bold && !run.italic) {
-        text = `<u>${text}</u>`;
-      }
+      // Apply formatting tags independently (can be combined)
       if (run.strike) {
         text = `<s>${text}</s>`;
+      }
+      if (run.underline) {
+        text = `<u>${text}</u>`;
+      }
+      if (run.italic) {
+        text = `<em>${text}</em>`;
+      }
+      if (run.bold) {
+        text = `<strong>${text}</strong>`;
       }
 
       paragraphHtml += text;

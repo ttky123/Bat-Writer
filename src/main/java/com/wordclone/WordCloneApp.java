@@ -72,7 +72,8 @@ public class WordCloneApp {
     private static void handleRead(IpcMessage.Request request) {
         try {
             // Decode base64 file content
-            byte[] fileBytes = Base64.getDecoder().decode(request.getData());
+            String base64Data = (String) request.getData();
+            byte[] fileBytes = Base64.getDecoder().decode(base64Data);
 
             // Parse DOCX
             DocumentContent content = docxService.readDocx(new java.io.ByteArrayInputStream(fileBytes));

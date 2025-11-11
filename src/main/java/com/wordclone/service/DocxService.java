@@ -63,7 +63,7 @@ public class DocxService {
                             }
                         }
 
-                        // Method 3: Try direct access to CTR (underlying XML object)
+                        // Method 3: Try direct access to CTR sz (underlying XML object)
                         if (fontSize <= 0) {
                             try {
                                 CTRPr rPr = run.getCTR().getRPr();
@@ -73,6 +73,23 @@ public class DocxService {
                                     if (szValueObj instanceof BigInteger) {
                                         fontSize = ((BigInteger) szValueObj).intValue() / 2;
                                         fontSizeMethod = "CTR.getSzArray";
+                                    }
+                                }
+                            } catch (Exception e) {
+                                // Ignore
+                            }
+                        }
+
+                        // Method 4: Try szCs (Complex Script - for Asian/Korean text)
+                        if (fontSize <= 0) {
+                            try {
+                                CTRPr rPr = run.getCTR().getRPr();
+                                if (rPr != null && rPr.sizeOfSzCsArray() > 0) {
+                                    // szCs is in half-points, so divide by 2
+                                    Object szCsValueObj = rPr.getSzCsArray(0).getVal();
+                                    if (szCsValueObj instanceof BigInteger) {
+                                        fontSize = ((BigInteger) szCsValueObj).intValue() / 2;
+                                        fontSizeMethod = "CTR.getSzCsArray";
                                     }
                                 }
                             } catch (Exception e) {

@@ -113,7 +113,15 @@ function App() {
       // Convert to HTML
       const html = documentContentToHtml(docContent);
       console.log('Generated HTML:', html.substring(0, 200));
-      setEditorContent(html);
+
+      // Use Quill's clipboard to properly parse the HTML with inline styles
+      if (quillRef.current) {
+        const quill = quillRef.current.getEditor();
+        quill.clipboard.dangerouslyPasteHTML(html);
+      } else {
+        setEditorContent(html);
+      }
+
       updateWordCount(html);
       setStatus({ message: `Opened: ${result.fileName}`, type: 'success' });
 
@@ -197,8 +205,21 @@ function App() {
       [{ 'align': [] }],
       ['link', 'image'],
       ['clean']
-    ]
+    ],
+    clipboard: {
+      matchVisual: false  // Preserve inline styles when pasting
+    }
   };
+
+  // Quill formats - allow inline styles
+  const formats = [
+    'header', 'font', 'size',
+    'bold', 'italic', 'underline', 'strike',
+    'color', 'background',
+    'list', 'bullet', 'indent',
+    'align',
+    'link', 'image'
+  ];
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">
@@ -254,6 +275,7 @@ function App() {
             value={editorContent}
             onChange={handleEditorChange}
             modules={modules}
+            formats={formats}
             className="h-full"
           />
         </div>

@@ -28,8 +28,52 @@ public class DocxService {
             for (XWPFParagraph para : document.getParagraphs()) {
                 List<DocumentContent.Run> runs = new ArrayList<>();
 
-                // Try to get font size from first run in paragraph as default
+                // Try to get font size from paragraph style or first run
                 int paragraphDefaultFontSize = documentDefaultFontSize;
+
+                // First, try to get from paragraph style
+                if (!foundDefaultFontSize) {
+                    try {
+                        String styleId = para.getStyle();
+                        System.err.println("Paragraph style ID: " + styleId);
+
+                        if (styleId != null && document.getStyles() != null) {
+                            XWPFStyle style = document.getStyles().getStyle(styleId);
+                            if (style != null && style.getCTStyle() != null &&
+                                style.getCTStyle().getRPr() != null) {
+                                CTRPr rPr = style.getCTStyle().getRPr();
+
+                                // Try sz (normal font size)
+                                if (rPr.sizeOfSzArray() > 0) {
+                                    Object szObj = rPr.getSzArray(0).getVal();
+                                    if (szObj instanceof BigInteger) {
+                                        int styleFontSize = ((BigInteger) szObj).intValue() / 2;
+                                        paragraphDefaultFontSize = styleFontSize;
+                                        documentDefaultFontSize = styleFontSize;
+                                        foundDefaultFontSize = true;
+                                        System.err.println("Found font size from paragraph style: " + styleFontSize);
+                                    }
+                                }
+
+                                // Try szCs (complex script)
+                                if (!foundDefaultFontSize && rPr.sizeOfSzCsArray() > 0) {
+                                    Object szCsObj = rPr.getSzCsArray(0).getVal();
+                                    if (szCsObj instanceof BigInteger) {
+                                        int styleFontSize = ((BigInteger) szCsObj).intValue() / 2;
+                                        paragraphDefaultFontSize = styleFontSize;
+                                        documentDefaultFontSize = styleFontSize;
+                                        foundDefaultFontSize = true;
+                                        System.err.println("Found font size from paragraph style (szCs): " + styleFontSize);
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        System.err.println("Error reading paragraph style: " + e.getMessage());
+                    }
+                }
+
+                // If not found in style, try first run
                 if (!foundDefaultFontSize) {
                     for (XWPFRun scanRun : para.getRuns()) {
                         int scanFontSize = scanRun.getFontSize();
@@ -37,7 +81,7 @@ public class DocxService {
                             paragraphDefaultFontSize = scanFontSize;
                             documentDefaultFontSize = scanFontSize;
                             foundDefaultFontSize = true;
-                            System.err.println("Found document default font size: " + scanFontSize);
+                            System.err.println("Found document default font size from run: " + scanFontSize);
                             break;
                         }
                     }

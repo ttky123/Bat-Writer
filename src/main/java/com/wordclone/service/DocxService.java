@@ -105,6 +105,19 @@ public class DocxService {
                             System.err.println("DEBUG: text='" + text.substring(0, Math.min(20, text.length())) +
                                 "' fontSize=" + finalFontSize + " (method=" + fontSizeMethod +
                                 ", raw=" + fontSize + ")");
+
+                            // Additional debug: check what's in rPr
+                            try {
+                                CTRPr rPr = run.getCTR().getRPr();
+                                if (rPr != null) {
+                                    System.err.println("  -> rPr exists: szArray=" + rPr.sizeOfSzArray() +
+                                        ", szCsArray=" + rPr.sizeOfSzCsArray());
+                                } else {
+                                    System.err.println("  -> rPr is null");
+                                }
+                            } catch (Exception e) {
+                                System.err.println("  -> Error checking rPr: " + e.getMessage());
+                            }
                         }
 
                         // Color

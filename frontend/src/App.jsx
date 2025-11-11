@@ -101,8 +101,18 @@ function App() {
       // Read file via Java backend
       const docContent = await docxService.readDocx(result.filePath);
 
+      // Debug: check fontSize values
+      console.log('Document content received:', docContent);
+      if (docContent.paragraphs && docContent.paragraphs[0]) {
+        console.log('First paragraph:', docContent.paragraphs[0]);
+        if (docContent.paragraphs[0].runs && docContent.paragraphs[0].runs[0]) {
+          console.log('First run:', docContent.paragraphs[0].runs[0]);
+        }
+      }
+
       // Convert to HTML
       const html = documentContentToHtml(docContent);
+      console.log('Generated HTML:', html.substring(0, 200));
       setEditorContent(html);
       updateWordCount(html);
       setStatus({ message: `Opened: ${result.fileName}`, type: 'success' });

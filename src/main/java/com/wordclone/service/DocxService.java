@@ -35,8 +35,6 @@ public class DocxService {
                 if (!foundDefaultFontSize) {
                     try {
                         String styleId = para.getStyle();
-                        System.err.println("Paragraph style ID: " + styleId);
-
                         if (styleId != null && document.getStyles() != null) {
                             XWPFStyle style = document.getStyles().getStyle(styleId);
                             if (style != null && style.getCTStyle() != null &&
@@ -51,11 +49,10 @@ public class DocxService {
                                         paragraphDefaultFontSize = styleFontSize;
                                         documentDefaultFontSize = styleFontSize;
                                         foundDefaultFontSize = true;
-                                        System.err.println("Found font size from paragraph style: " + styleFontSize);
                                     }
                                 }
 
-                                // Try szCs (complex script)
+                                // Try szCs (complex script - for Asian languages)
                                 if (!foundDefaultFontSize && rPr.sizeOfSzCsArray() > 0) {
                                     Object szCsObj = rPr.getSzCsArray(0).getVal();
                                     if (szCsObj instanceof BigInteger) {
@@ -63,13 +60,12 @@ public class DocxService {
                                         paragraphDefaultFontSize = styleFontSize;
                                         documentDefaultFontSize = styleFontSize;
                                         foundDefaultFontSize = true;
-                                        System.err.println("Found font size from paragraph style (szCs): " + styleFontSize);
                                     }
                                 }
                             }
                         }
                     } catch (Exception e) {
-                        System.err.println("Error reading paragraph style: " + e.getMessage());
+                        // Ignore style reading errors
                     }
                 }
 
@@ -81,7 +77,6 @@ public class DocxService {
                             paragraphDefaultFontSize = scanFontSize;
                             documentDefaultFontSize = scanFontSize;
                             foundDefaultFontSize = true;
-                            System.err.println("Found document default font size from run: " + scanFontSize);
                             break;
                         }
                     }
@@ -103,12 +98,10 @@ public class DocxService {
 
                         // Get font size - try multiple methods for compatibility with different DOCX formats
                         int fontSize = -1;
-                        String fontSizeMethod = "none";
 
                         // Method 1: Try getFontSize()
                         try {
                             fontSize = run.getFontSize();
-                            if (fontSize > 0) fontSizeMethod = "getFontSize";
                         } catch (Exception e) {
                             // Ignore
                         }
@@ -119,7 +112,6 @@ public class DocxService {
                                 Double fontSizeDouble = run.getFontSizeAsDouble();
                                 if (fontSizeDouble != null && fontSizeDouble > 0) {
                                     fontSize = fontSizeDouble.intValue();
-                                    fontSizeMethod = "getFontSizeAsDouble";
                                 }
                             } catch (Exception e) {
                                 // Ignore
@@ -135,7 +127,6 @@ public class DocxService {
                                     Object szValueObj = rPr.getSzArray(0).getVal();
                                     if (szValueObj instanceof BigInteger) {
                                         fontSize = ((BigInteger) szValueObj).intValue() / 2;
-                                        fontSizeMethod = "CTR.getSzArray";
                                     }
                                 }
                             } catch (Exception e) {
@@ -152,7 +143,6 @@ public class DocxService {
                                     Object szCsValueObj = rPr.getSzCsArray(0).getVal();
                                     if (szCsValueObj instanceof BigInteger) {
                                         fontSize = ((BigInteger) szCsValueObj).intValue() / 2;
-                                        fontSizeMethod = "CTR.getSzCsArray";
                                     }
                                 }
                             } catch (Exception e) {
@@ -160,28 +150,9 @@ public class DocxService {
                             }
                         }
 
+                        // Use paragraph default if no explicit font size found
                         int finalFontSize = fontSize > 0 ? fontSize : paragraphDefaultFontSize;
                         docRun.setFontSize(finalFontSize);
-
-                        // Debug logging
-                        if (text != null && text.length() > 0) {
-                            System.err.println("DEBUG: text='" + text.substring(0, Math.min(20, text.length())) +
-                                "' fontSize=" + finalFontSize + " (method=" + fontSizeMethod +
-                                ", raw=" + fontSize + ", paraDefault=" + paragraphDefaultFontSize + ")");
-
-                            // Additional debug: check what's in rPr
-                            try {
-                                CTRPr rPr = run.getCTR().getRPr();
-                                if (rPr != null) {
-                                    System.err.println("  -> rPr exists: szArray=" + rPr.sizeOfSzArray() +
-                                        ", szCsArray=" + rPr.sizeOfSzCsArray());
-                                } else {
-                                    System.err.println("  -> rPr is null");
-                                }
-                            } catch (Exception e) {
-                                System.err.println("  -> Error checking rPr: " + e.getMessage());
-                            }
-                        }
 
                         // Color
                         String color = run.getColor();

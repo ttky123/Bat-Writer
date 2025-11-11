@@ -1,0 +1,270 @@
+# Word Clone - 개발 태스크 관리
+
+## 📊 전체 진행도
+
+- **Phase 1 (Core Architecture)**: ✅ 100% (11/11)
+- **Phase 2 (Basic Features)**: ✅ 100% (5/5)
+- **Phase 3 (Text Formatting)**: 🔄 20% (1/5)
+- **Phase 4 (Advanced Features)**: ⏳ 0% (0/8)
+- **Phase 5 (Testing & Polish)**: ⏳ 0% (0/6)
+
+**총 진행도**: 48% (17/35)
+
+---
+
+## Phase 1: Core Architecture ✅ (완료)
+
+### 1.1 Backend Architecture
+- [x] Maven 프로젝트 설정
+- [x] Apache POI 의존성 추가
+- [x] Jackson JSON 라이브러리 통합
+- [x] stdin/stdout IPC 메인 애플리케이션 (WordCloneApp.java)
+- [x] IPC 메시지 프로토콜 설계 (IpcMessage.java)
+
+### 1.2 Frontend Architecture
+- [x] Electron + React 프로젝트 설정
+- [x] Vite 빌드 설정
+- [x] TailwindCSS 통합
+- [x] child_process IPC 서비스 (docxService.js)
+- [x] React 메인 컴포넌트 구조
+
+### 1.3 Communication
+- [x] Java stdin 리더 구현
+- [x] Java stdout JSON 응답
+- [x] Electron child_process spawn
+- [x] IPC 에러 핸들링
+- [x] Backend ready 신호 처리
+
+---
+
+## Phase 2: Basic Features ✅ (완료)
+
+### 2.1 File Operations
+- [x] 새 문서 만들기 (New)
+- [x] DOCX 파일 열기 (Open)
+- [x] DOCX 파일 저장 (Save)
+- [x] 파일 대화상자 통합 (Electron IPC)
+- [x] Base64 파일 인코딩/디코딩
+
+### 2.2 Editor Integration
+- [x] Quill 에디터 초기화
+- [x] HTML ↔ DocumentContent 변환
+- [x] 단어/글자 수 카운터
+- [x] 상태바 UI
+- [x] 기본 툴바 설정
+
+---
+
+## Phase 3: Text Formatting 🔄 (진행 중)
+
+### 3.1 Basic Text Formatting
+- [x] **볼드 (Bold)** - Quill 기본 지원
+- [ ] **이탤릭 (Italic)** - DocxService 완전 구현 필요
+- [ ] **밑줄 (Underline)** - DocxService 완전 구현 필요
+- [ ] **취소선 (Strikethrough)** - DocxService 추가 필요
+- [ ] 포맷팅 유지 테스트 (열기/저장 후 확인)
+
+### 3.2 Font Styling
+- [ ] 폰트 패밀리 변경 (Arial, Times New Roman, Calibri 등)
+  - [ ] Quill → DocumentContent 변환
+  - [ ] DocumentContent → Apache POI 적용
+  - [ ] POI → DocumentContent 읽기
+- [ ] 폰트 크기 변경 (8pt ~ 72pt)
+  - [ ] Quill 크기 → POI 크기 매핑
+  - [ ] 정확한 포인트 단위 변환
+- [ ] 텍스트 색상
+  - [ ] 색상 피커 → Hex 변환
+  - [ ] Apache POI 색상 적용
+- [ ] 배경색 (하이라이트)
+  - [ ] Quill background → POI 구현
+
+### 3.3 Paragraph Formatting
+- [ ] 텍스트 정렬 (좌/중/우/양쪽 정렬)
+  - [ ] Quill alignment → POI ParagraphAlignment
+  - [ ] 4가지 정렬 모두 테스트
+- [ ] 들여쓰기 (Indentation)
+  - [ ] 왼쪽 들여쓰기
+  - [ ] 오른쪽 들여쓰기
+  - [ ] 첫 줄 들여�기
+  - [ ] Twips ↔ Pixel 정확한 변환
+- [ ] 줄 간격 (Line Spacing)
+  - [ ] 단일, 1.5, 이중 간격
+  - [ ] 사용자 정의 간격
+
+### 3.4 Lists
+- [ ] 순서 있는 목록 (Ordered List)
+  - [ ] 번호 매김 스타일 (1, 2, 3 / a, b, c / i, ii, iii)
+  - [ ] 중첩 목록 지원
+- [ ] 순서 없는 목록 (Bullet List)
+  - [ ] 불릿 스타일 (●, ○, ■)
+  - [ ] 중첩 목록 지원
+- [ ] 목록 → DOCX 변환 완벽 구현
+
+---
+
+## Phase 4: Advanced Features ⏳ (대기 중)
+
+### 4.1 Tables
+- [ ] 테이블 삽입 (행/열 지정)
+- [ ] 셀 병합 (Merge cells)
+- [ ] 셀 분할 (Split cells)
+- [ ] 행/열 추가/삭제
+- [ ] 테이블 스타일 (테두리, 색상)
+- [ ] 셀 내부 텍스트 포맷팅
+- [ ] Quill에서 테이블 렌더링
+- [ ] Table ↔ DOCX 완전한 변환
+
+### 4.2 Images
+- [ ] 이미지 삽입 (파일에서)
+- [ ] 이미지 크기 조정
+- [ ] 이미지 정렬 (좌/중/우)
+- [ ] 이미지 래핑 (텍스트 감싸기)
+- [ ] 이미지 → DOCX 임베딩 (base64)
+- [ ] DOCX → 이미지 추출 및 표시
+
+### 4.3 Links & References
+- [ ] 하이퍼링크 삽입
+- [ ] 링크 편집/제거
+- [ ] 책갈피 (Bookmarks)
+- [ ] 각주 (Footnotes)
+- [ ] 미주 (Endnotes)
+
+### 4.4 Headers & Footers
+- [ ] 머리글 추가/편집
+- [ ] 바닥글 추가/편집
+- [ ] 페이지 번호 삽입
+- [ ] 섹션별 다른 머리글/바닥글
+
+### 4.5 Page Layout
+- [ ] 페이지 크기 설정 (A4, Letter 등)
+- [ ] 페이지 여백 설정
+- [ ] 페이지 방향 (세로/가로)
+- [ ] 페이지 나누기
+- [ ] 섹션 나누기
+
+### 4.6 Styles
+- [ ] 제목 스타일 (Heading 1-6)
+- [ ] 단락 스타일
+- [ ] 문자 스타일
+- [ ] 스타일 복사/붙여넣기
+
+### 4.7 Find & Replace
+- [ ] 텍스트 찾기
+- [ ] 텍스트 바꾸기
+- [ ] 모두 바꾸기
+- [ ] 정규식 지원 (선택)
+
+### 4.8 Undo/Redo
+- [ ] 실행 취소 스택 구현
+- [ ] 다시 실행 스택 구현
+- [ ] Ctrl+Z / Ctrl+Y 단축키
+- [ ] 히스토리 제한 (메모리 관리)
+
+---
+
+## Phase 5: Testing & Polish ⏳ (대기 중)
+
+### 5.1 Compatibility Testing
+- [ ] MS Word 2016+ 파일 열기 테스트
+- [ ] MS Word 2016+ 파일 저장 테스트
+- [ ] Google Docs DOCX 가져오기 테스트
+- [ ] Google Docs로 내보내기 테스트
+- [ ] LibreOffice 호환성 테스트
+- [ ] 복잡한 포맷팅 문서 테스트
+
+### 5.2 Error Handling
+- [ ] 손상된 DOCX 파일 처리
+- [ ] 대용량 파일 처리 (50MB+)
+- [ ] 메모리 부족 처리
+- [ ] Java 프로세스 크래시 복구
+- [ ] 사용자 친화적 에러 메시지
+
+### 5.3 Performance
+- [ ] 파일 열기 속도 최적화
+- [ ] 파일 저장 속도 최적화
+- [ ] 대용량 문서 편집 성능
+- [ ] 메모리 사용량 최적화
+- [ ] Java 프로세스 시작 시간 단축
+
+### 5.4 UI/UX Polish
+- [ ] 로딩 인디케이터 개선
+- [ ] 키보드 단축키 추가 (Ctrl+B, Ctrl+I 등)
+- [ ] 상태바 정보 추가 (페이지 번호 등)
+- [ ] 툴바 아이콘 개선
+- [ ] 다크 모드 지원
+
+### 5.5 Documentation
+- [ ] API 문서 (Java DocxService)
+- [ ] 사용자 가이드
+- [ ] 개발자 가이드 (빌드 방법)
+- [ ] 아키텍처 다이어그램
+- [ ] 문제 해결 가이드
+
+### 5.6 Distribution
+- [ ] Windows 설치 파일 (.exe)
+- [ ] macOS 앱 번들 (.dmg)
+- [ ] Linux AppImage
+- [ ] 코드 서명 (선택)
+- [ ] 자동 업데이트 기능 (선택)
+
+---
+
+## 🐛 Known Issues
+
+### High Priority
+- [ ] 이슈 없음 (현재)
+
+### Medium Priority
+- [ ] HTML → DocumentContent 변환 시 스타일 손실
+- [ ] Quill의 일부 포맷팅이 DOCX로 완벽히 전환되지 않음
+
+### Low Priority
+- [ ] 에러 메시지 한글화
+- [ ] 백엔드 시작 시간 (3초) 개선 필요
+
+---
+
+## 📝 Development Notes
+
+### Architecture Decisions
+1. **stdin/stdout IPC 선택 이유**: 네트워크 독립성, MS Word와 동일한 오프라인 동작
+2. **Apache POI 선택 이유**: MS Word 완벽 호환성 (mammoth보다 우수)
+3. **Quill 에디터 선택 이유**: 강력한 리치 텍스트 기능, 확장 가능
+
+### Technical Constraints
+- Quill의 Delta 포맷 → Apache POI DOCX 변환 시 일부 제약
+- HTML을 중간 포맷으로 사용하여 변환 (개선 여지 있음)
+- Java 프로세스 시작 오버헤드 (~3초)
+
+### Future Enhancements
+- [ ] Delta → DocumentContent 직접 변환 (HTML 생략)
+- [ ] 실시간 협업 기능
+- [ ] 클라우드 저장소 통합
+- [ ] PDF 내보내기
+- [ ] RTF, ODT 포맷 지원
+
+---
+
+## 🔥 Quick Start for Development
+
+```bash
+# 1. Java 빌드
+mvn clean package
+
+# 2. Frontend 설치
+cd frontend && npm install
+
+# 3. 개발 모드 실행
+npm run electron:dev
+```
+
+## 📌 Current Sprint Focus
+
+**Sprint 1** (진행 중): Text Formatting 완성
+- 목표: Phase 3 완료
+- 예상 완료: TBD
+- 담당: AI Agent
+
+---
+
+*Last Updated: 2025-11-11*

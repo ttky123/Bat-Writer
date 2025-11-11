@@ -21,8 +21,27 @@ public class DocxService {
         List<DocumentContent.Paragraph> paragraphs = new ArrayList<>();
 
         try (XWPFDocument document = new XWPFDocument(inputStream)) {
+            // Get document default font size by scanning first paragraph
+            int documentDefaultFontSize = 11; // Fallback default
+            boolean foundDefaultFontSize = false;
+
             for (XWPFParagraph para : document.getParagraphs()) {
                 List<DocumentContent.Run> runs = new ArrayList<>();
+
+                // Try to get font size from first run in paragraph as default
+                int paragraphDefaultFontSize = documentDefaultFontSize;
+                if (!foundDefaultFontSize) {
+                    for (XWPFRun scanRun : para.getRuns()) {
+                        int scanFontSize = scanRun.getFontSize();
+                        if (scanFontSize > 0) {
+                            paragraphDefaultFontSize = scanFontSize;
+                            documentDefaultFontSize = scanFontSize;
+                            foundDefaultFontSize = true;
+                            System.err.println("Found document default font size: " + scanFontSize);
+                            break;
+                        }
+                    }
+                }
 
                 for (XWPFRun run : para.getRuns()) {
                     String text = run.getText(0);
@@ -97,14 +116,14 @@ public class DocxService {
                             }
                         }
 
-                        int finalFontSize = fontSize > 0 ? fontSize : 11;
+                        int finalFontSize = fontSize > 0 ? fontSize : paragraphDefaultFontSize;
                         docRun.setFontSize(finalFontSize);
 
                         // Debug logging
                         if (text != null && text.length() > 0) {
                             System.err.println("DEBUG: text='" + text.substring(0, Math.min(20, text.length())) +
                                 "' fontSize=" + finalFontSize + " (method=" + fontSizeMethod +
-                                ", raw=" + fontSize + ")");
+                                ", raw=" + fontSize + ", paraDefault=" + paragraphDefaultFontSize + ")");
 
                             // Additional debug: check what's in rPr
                             try {

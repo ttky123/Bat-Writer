@@ -22,7 +22,7 @@ public class WordCloneApp {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in))) {
 
             // Signal ready
-            sendResponse(IpcMessage.Response.success("ready", "Application started"));
+            sendResponse(IpcMessage.Response.success(null, "ready", "Application started"));
 
             String line;
             while ((line = reader.readLine()) != null) {
@@ -53,11 +53,11 @@ public class WordCloneApp {
                     break;
 
                 case "new":
-                    handleNew();
+                    handleNew(request);
                     break;
 
                 case "health":
-                    sendResponse(IpcMessage.Response.success("health", "OK"));
+                    sendResponse(IpcMessage.Response.success(request.getId(), "health", "OK"));
                     break;
 
                 default:
@@ -79,7 +79,7 @@ public class WordCloneApp {
             DocumentContent content = docxService.readDocx(new java.io.ByteArrayInputStream(fileBytes));
 
             // Send response
-            sendResponse(IpcMessage.Response.success("read", content));
+            sendResponse(IpcMessage.Response.success(request.getId(), "read", content));
 
         } catch (Exception e) {
             sendResponse(IpcMessage.Response.error("Error reading file: " + e.getMessage()));
@@ -98,17 +98,17 @@ public class WordCloneApp {
             String base64Content = Base64.getEncoder().encodeToString(docxBytes);
 
             // Send response
-            sendResponse(IpcMessage.Response.success("write", base64Content));
+            sendResponse(IpcMessage.Response.success(request.getId(), "write", base64Content));
 
         } catch (Exception e) {
             sendResponse(IpcMessage.Response.error("Error writing file: " + e.getMessage()));
         }
     }
 
-    private static void handleNew() {
+    private static void handleNew(IpcMessage.Request request) {
         try {
             DocumentContent content = docxService.createBlankDocument();
-            sendResponse(IpcMessage.Response.success("new", content));
+            sendResponse(IpcMessage.Response.success(request.getId(), "new", content));
         } catch (Exception e) {
             sendResponse(IpcMessage.Response.error("Error creating document: " + e.getMessage()));
         }

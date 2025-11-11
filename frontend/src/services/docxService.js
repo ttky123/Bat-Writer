@@ -159,8 +159,8 @@ class DocxService {
         data: data
       };
 
-      // Store callback
-      this.responseCallbacks.set(command, { resolve, reject });
+      // Store callback by request ID (not command, to support concurrent requests)
+      this.responseCallbacks.set(requestId, { resolve, reject });
 
       // Send to Java
       const json = JSON.stringify(request) + '\n';
@@ -172,16 +172,19 @@ class DocxService {
    * Handle response from Java backend
    */
   handleResponse(response) {
-    const callback = this.responseCallbacks.get(response.command);
+    // Match by request ID for proper request-response tracking
+    const callback = this.responseCallbacks.get(response.id);
 
     if (callback) {
-      this.responseCallbacks.delete(response.command);
+      this.responseCallbacks.delete(response.id);
 
       if (response.success) {
         callback.resolve(response.data);
       } else {
         callback.reject(new Error(response.error));
       }
+    } else {
+      console.warn('No callback found for response:', response);
     }
   }
 

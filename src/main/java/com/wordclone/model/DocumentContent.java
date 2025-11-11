@@ -29,6 +29,7 @@ public class DocumentContent {
         private boolean bold;
         private boolean italic;
         private boolean underline;
+        private boolean strike;
         private String fontFamily;
         private int fontSize;
         private String color;

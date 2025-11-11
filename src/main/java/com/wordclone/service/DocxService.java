@@ -29,6 +29,7 @@ public class DocxService {
                         docRun.setBold(run.isBold());
                         docRun.setItalic(run.isItalic());
                         docRun.setUnderline(run.getUnderline() != UnderlinePatterns.NONE);
+                        docRun.setStrike(run.isStrikeThrough());
 
                         // Font settings
                         String fontFamily = run.getFontFamily();
@@ -40,6 +41,10 @@ public class DocxService {
                         // Color
                         String color = run.getColor();
                         docRun.setColor(color != null ? "#" + color : "#000000");
+
+                        // Background color (highlight)
+                        String highlight = run.getTextHighlightColor();
+                        docRun.setBackgroundColor(highlight != null ? highlight : "");
 
                         runs.add(docRun);
                     }
@@ -99,6 +104,10 @@ public class DocxService {
                     run.setUnderline(UnderlinePatterns.SINGLE);
                 }
 
+                if (docRun.isStrike()) {
+                    run.setStrikeThrough(true);
+                }
+
                 // Font settings
                 run.setFontFamily(docRun.getFontFamily());
                 run.setFontSize(docRun.getFontSize());
@@ -110,6 +119,12 @@ public class DocxService {
                 }
                 if (color != null && !color.isEmpty()) {
                     run.setColor(color);
+                }
+
+                // Background color (highlight)
+                String bgColor = docRun.getBackgroundColor();
+                if (bgColor != null && !bgColor.isEmpty()) {
+                    run.setTextHighlightColor(bgColor);
                 }
             }
         }
@@ -137,9 +152,11 @@ public class DocxService {
         run.setBold(false);
         run.setItalic(false);
         run.setUnderline(false);
+        run.setStrike(false);
         run.setFontFamily("Calibri");
         run.setFontSize(11);
         run.setColor("#000000");
+        run.setBackgroundColor("");
 
         runs.add(run);
         paragraph.setRuns(runs);

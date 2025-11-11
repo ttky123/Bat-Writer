@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import StatusBar from './components/StatusBar';
 import docxService from './services/docxService';
+import { htmlToDocumentContent, documentContentToHtml } from './utils/docxConverter';
 
 function App() {
   const [editorContent, setEditorContent] = useState('');
@@ -59,118 +60,6 @@ function App() {
     updateWordCount(content);
   };
 
-  // Convert HTML to DocumentContent format
-  const htmlToDocumentContent = (html) => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-
-    const paragraphs = [];
-    const elements = tempDiv.querySelectorAll('p, h1, h2, h3');
-
-    if (elements.length === 0) {
-      paragraphs.push({
-        runs: [{
-          text: '',
-          bold: false,
-          italic: false,
-          underline: false,
-          fontFamily: 'Calibri',
-          fontSize: 11,
-          color: '#000000',
-          backgroundColor: ''
-        }],
-        alignment: 'LEFT',
-        indentation: 0
-      });
-    } else {
-      elements.forEach(element => {
-        const runs = [];
-        const processNode = (node) => {
-          if (node.nodeType === Node.TEXT_NODE) {
-            if (node.textContent.trim()) {
-              runs.push({
-                text: node.textContent,
-                bold: false,
-                italic: false,
-                underline: false,
-                fontFamily: 'Calibri',
-                fontSize: 11,
-                color: '#000000',
-                backgroundColor: ''
-              });
-            }
-          } else if (node.nodeType === Node.ELEMENT_NODE) {
-            const isBold = node.tagName === 'STRONG' || node.tagName === 'B';
-            const isItalic = node.tagName === 'EM' || node.tagName === 'I';
-            const isUnderline = node.tagName === 'U';
-
-            if (isBold || isItalic || isUnderline) {
-              const text = node.textContent;
-              if (text.trim()) {
-                runs.push({
-                  text: text,
-                  bold: isBold,
-                  italic: isItalic,
-                  underline: isUnderline,
-                  fontFamily: 'Calibri',
-                  fontSize: 11,
-                  color: '#000000',
-                  backgroundColor: ''
-                });
-              }
-            } else {
-              node.childNodes.forEach(processNode);
-            }
-          }
-        };
-
-        element.childNodes.forEach(processNode);
-
-        if (runs.length === 0) {
-          runs.push({
-            text: '',
-            bold: false,
-            italic: false,
-            underline: false,
-            fontFamily: 'Calibri',
-            fontSize: 11,
-            color: '#000000',
-            backgroundColor: ''
-          });
-        }
-
-        paragraphs.push({
-          runs: runs,
-          alignment: 'LEFT',
-          indentation: 0
-        });
-      });
-    }
-
-    return { paragraphs };
-  };
-
-  // Convert DocumentContent to HTML
-  const documentContentToHtml = (docContent) => {
-    let html = '';
-
-    docContent.paragraphs.forEach(paragraph => {
-      let paragraphHtml = '<p>';
-
-      paragraph.runs.forEach(run => {
-        let text = run.text || '';
-        if (run.bold) text = `<strong>${text}</strong>`;
-        if (run.italic) text = `<em>${text}</em>`;
-        if (run.underline) text = `<u>${text}</u>`;
-        paragraphHtml += text;
-      });
-
-      paragraphHtml += '</p>';
-      html += paragraphHtml;
-    });
-
-    return html || '<p></p>';
-  };
 
   // Open DOCX file
   const handleOpenFile = async () => {

@@ -1,0 +1,302 @@
+/**
+ * Enhanced HTML to DocumentContent converter
+ * Extracts all formatting from Quill HTML including:
+ * - Bold, Italic, Underline, Strike
+ * - Font family, size
+ * - Text color, background color
+ * - Paragraph alignment, indentation
+ */
+
+export function htmlToDocumentContent(html) {
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = html;
+
+  const paragraphs = [];
+  const elements = tempDiv.querySelectorAll('p, h1, h2, h3, li');
+
+  if (elements.length === 0) {
+    // Empty document
+    paragraphs.push(createEmptyParagraph());
+  } else {
+    elements.forEach(element => {
+      const runs = [];
+
+      // Get paragraph-level alignment
+      const alignment = extractAlignment(element);
+      const indentation = extractIndentation(element);
+
+      // Process child nodes recursively
+      processNode(element, runs, {});
+
+      if (runs.length === 0) {
+        runs.push(createEmptyRun());
+      }
+
+      paragraphs.push({
+        runs: runs,
+        alignment: alignment,
+        indentation: indentation
+      });
+    });
+  }
+
+  return { paragraphs };
+}
+
+function processNode(node, runs, inheritedStyles) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = node.textContent;
+    if (text) {
+      runs.push(createRun(text, inheritedStyles));
+    }
+  } else if (node.nodeType === Node.ELEMENT_NODE) {
+    // Merge inherited styles with current element styles
+    const currentStyles = { ...inheritedStyles };
+
+    // Extract formatting from element
+    const tagName = node.tagName.toUpperCase();
+
+    // Bold
+    if (tagName === 'STRONG' || tagName === 'B') {
+      currentStyles.bold = true;
+    }
+
+    // Italic
+    if (tagName === 'EM' || tagName === 'I') {
+      currentStyles.italic = true;
+    }
+
+    // Underline
+    if (tagName === 'U') {
+      currentStyles.underline = true;
+    }
+
+    // Strike
+    if (tagName === 'S' || tagName === 'STRIKE' || tagName === 'DEL') {
+      currentStyles.strike = true;
+    }
+
+    // Extract style attributes
+    if (node.style) {
+      // Font family
+      if (node.style.fontFamily) {
+        currentStyles.fontFamily = node.style.fontFamily.replace(/['"]/g, '');
+      }
+
+      // Font size (convert px to pt)
+      if (node.style.fontSize) {
+        const fontSize = parseFontSize(node.style.fontSize);
+        if (fontSize) currentStyles.fontSize = fontSize;
+      }
+
+      // Text color
+      if (node.style.color) {
+        currentStyles.color = rgbToHex(node.style.color);
+      }
+
+      // Background color
+      if (node.style.backgroundColor) {
+        currentStyles.backgroundColor = rgbToHex(node.style.backgroundColor);
+      }
+    }
+
+    // Extract class-based Quill formatting
+    if (node.className) {
+      const classes = node.className.split(' ');
+      classes.forEach(cls => {
+        // Quill size classes
+        if (cls.includes('ql-size-small')) currentStyles.fontSize = 10;
+        if (cls.includes('ql-size-large')) currentStyles.fontSize = 18;
+        if (cls.includes('ql-size-huge')) currentStyles.fontSize = 32;
+
+        // Quill font classes
+        if (cls.includes('ql-font-')) {
+          const font = cls.replace('ql-font-', '');
+          currentStyles.fontFamily = mapQuillFont(font);
+        }
+      });
+    }
+
+    // Process children recursively
+    node.childNodes.forEach(child => processNode(child, runs, currentStyles));
+  }
+}
+
+function createRun(text, styles) {
+  return {
+    text: text,
+    bold: styles.bold || false,
+    italic: styles.italic || false,
+    underline: styles.underline || false,
+    strike: styles.strike || false,
+    fontFamily: styles.fontFamily || 'Calibri',
+    fontSize: styles.fontSize || 11,
+    color: styles.color || '#000000',
+    backgroundColor: styles.backgroundColor || ''
+  };
+}
+
+function createEmptyRun() {
+  return {
+    text: '',
+    bold: false,
+    italic: false,
+    underline: false,
+    strike: false,
+    fontFamily: 'Calibri',
+    fontSize: 11,
+    color: '#000000',
+    backgroundColor: ''
+  };
+}
+
+function createEmptyParagraph() {
+  return {
+    runs: [createEmptyRun()],
+    alignment: 'LEFT',
+    indentation: 0
+  };
+}
+
+function extractAlignment(element) {
+  if (element.style.textAlign) {
+    const align = element.style.textAlign.toUpperCase();
+    if (['LEFT', 'CENTER', 'RIGHT', 'JUSTIFY'].includes(align)) {
+      return align;
+    }
+  }
+
+  // Check Quill alignment classes
+  if (element.className) {
+    if (element.className.includes('ql-align-center')) return 'CENTER';
+    if (element.className.includes('ql-align-right')) return 'RIGHT';
+    if (element.className.includes('ql-align-justify')) return 'JUSTIFY';
+  }
+
+  return 'LEFT';
+}
+
+function extractIndentation(element) {
+  // Quill uses classes for indentation
+  if (element.className) {
+    const match = element.className.match(/ql-indent-(\d+)/);
+    if (match) {
+      return parseInt(match[1]) * 30; // 30pt per indent level
+    }
+  }
+
+  if (element.style.marginLeft) {
+    return parseInt(element.style.marginLeft) || 0;
+  }
+
+  return 0;
+}
+
+function parseFontSize(fontSize) {
+  // Convert various font size formats to points
+  if (fontSize.endsWith('px')) {
+    const px = parseFloat(fontSize);
+    return Math.round(px * 0.75); // px to pt conversion
+  }
+  if (fontSize.endsWith('pt')) {
+    return parseInt(fontSize);
+  }
+  if (fontSize.endsWith('em')) {
+    const em = parseFloat(fontSize);
+    return Math.round(em * 12); // Assume base 12pt
+  }
+  return null;
+}
+
+function rgbToHex(rgb) {
+  if (!rgb) return '#000000';
+
+  // Already hex
+  if (rgb.startsWith('#')) {
+    return rgb;
+  }
+
+  // Parse rgb(r, g, b) or rgba(r, g, b, a)
+  const match = rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (match) {
+    const r = parseInt(match[1]);
+    const g = parseInt(match[2]);
+    const b = parseInt(match[3]);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  return '#000000';
+}
+
+function mapQuillFont(quillFont) {
+  const fontMap = {
+    'serif': 'Times New Roman',
+    'monospace': 'Courier New',
+    'arial': 'Arial',
+    'times-new-roman': 'Times New Roman',
+    'calibri': 'Calibri',
+    'courier': 'Courier New',
+    'georgia': 'Georgia',
+    'helvetica': 'Helvetica',
+    'verdana': 'Verdana'
+  };
+  return fontMap[quillFont] || 'Calibri';
+}
+
+/**
+ * Convert DocumentContent to HTML for Quill
+ */
+export function documentContentToHtml(docContent) {
+  let html = '';
+
+  docContent.paragraphs.forEach(paragraph => {
+    const alignmentStyle = paragraph.alignment !== 'LEFT'
+      ? ` style="text-align: ${paragraph.alignment.toLowerCase()};"`
+      : '';
+
+    let paragraphHtml = `<p${alignmentStyle}>`;
+
+    paragraph.runs.forEach(run => {
+      let text = run.text || '';
+      let style = '';
+
+      // Build inline styles
+      const styles = [];
+      if (run.color && run.color !== '#000000') {
+        styles.push(`color: ${run.color}`);
+      }
+      if (run.backgroundColor) {
+        styles.push(`background-color: ${run.backgroundColor}`);
+      }
+      if (run.fontFamily && run.fontFamily !== 'Calibri') {
+        styles.push(`font-family: ${run.fontFamily}`);
+      }
+      if (run.fontSize && run.fontSize !== 11) {
+        styles.push(`font-size: ${run.fontSize}pt`);
+      }
+
+      if (styles.length > 0) {
+        style = ` style="${styles.join('; ')}"`;
+      }
+
+      // Wrap with formatting tags
+      if (run.bold) text = `<strong${style}>${text}</strong>`;
+      else if (run.italic) text = `<em${style}>${text}</em>`;
+      else if (style) text = `<span${style}>${text}</span>`;
+
+      if (run.underline && !run.bold && !run.italic) {
+        text = `<u>${text}</u>`;
+      }
+      if (run.strike) {
+        text = `<s>${text}</s>`;
+      }
+
+      paragraphHtml += text;
+    });
+
+    paragraphHtml += '</p>';
+    html += paragraphHtml;
+  });
+
+  return html || '<p></p>';
+}

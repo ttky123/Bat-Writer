@@ -66,9 +66,9 @@ public class DocxService {
                                 CTRPr rPr = run.getCTR().getRPr();
                                 if (rPr != null && rPr.sizeOfSzArray() > 0) {
                                     // sz is in half-points, so divide by 2
-                                    BigInteger szValue = rPr.getSzArray(0).getVal();
-                                    if (szValue != null) {
-                                        fontSize = szValue.intValue() / 2;
+                                    Object szValueObj = rPr.getSzArray(0).getVal();
+                                    if (szValueObj instanceof BigInteger) {
+                                        fontSize = ((BigInteger) szValueObj).intValue() / 2;
                                     }
                                 }
                             } catch (Exception e) {

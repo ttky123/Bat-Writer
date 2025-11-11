@@ -9,6 +9,10 @@ import {
 import StatusBar from './components/StatusBar';
 import docxService from './services/docxService';
 import { htmlToDocumentContent, documentContentToHtml } from './utils/docxConverter';
+import { registerCustomFormats, fontSizes } from './utils/quillCustomFormats';
+
+// Register custom Quill formats before any components render
+registerCustomFormats();
 
 function App() {
   const [editorContent, setEditorContent] = useState('');
@@ -101,18 +105,8 @@ function App() {
       // Read file via Java backend
       const docContent = await docxService.readDocx(result.filePath);
 
-      // Debug: check fontSize values
-      console.log('Document content received:', docContent);
-      if (docContent.paragraphs && docContent.paragraphs[0]) {
-        console.log('First paragraph:', docContent.paragraphs[0]);
-        if (docContent.paragraphs[0].runs && docContent.paragraphs[0].runs[0]) {
-          console.log('First run:', docContent.paragraphs[0].runs[0]);
-        }
-      }
-
       // Convert to HTML
       const html = documentContentToHtml(docContent);
-      console.log('Generated HTML:', html.substring(0, 200));
 
       // Use Quill's clipboard to properly parse the HTML with inline styles
       if (quillRef.current) {
@@ -197,7 +191,7 @@ function App() {
     toolbar: [
       [{ 'header': [1, 2, 3, false] }],
       [{ 'font': [] }],
-      [{ 'size': ['small', false, 'large', 'huge'] }],
+      [{ 'size': fontSizes }],  // Use custom point sizes
       ['bold', 'italic', 'underline', 'strike'],
       [{ 'color': [] }, { 'background': [] }],
       [{ 'list': 'ordered'}, { 'list': 'bullet' }],

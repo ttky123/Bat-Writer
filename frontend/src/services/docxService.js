@@ -47,61 +47,81 @@ class DocxService {
 
     console.log('Starting Java backend from:', jarPath);
 
-    // Spawn Java process
+    // Spawn Java process with verbose logging
+    console.log('Spawning Java process with command:', 'java -jar', jarPath);
     this.javaProcess = spawn('java', ['-jar', jarPath], {
-      stdio: ['pipe', 'pipe', 'pipe']
+      stdio: ['pipe', 'pipe', 'pipe'],
+      cwd: path.dirname(jarPath)  // Set working directory to JAR location
     });
 
-    // Handle stdout (responses)
-    this.javaProcess.stdout.on('data', (data) => {
-      const lines = data.toString().split('\n').filter(line => line.trim());
-
-      lines.forEach(line => {
-        try {
-          const response = JSON.parse(line);
-          this.handleResponse(response);
-        } catch (e) {
-          console.error('Error parsing response:', e, line);
-        }
-      });
-    });
-
-    // Handle stderr
-    this.javaProcess.stderr.on('data', (data) => {
-      console.error('Java Backend Error:', data.toString());
-    });
-
-    // Handle process exit
-    this.javaProcess.on('close', (code) => {
-      console.log(`Java backend exited with code ${code}`);
-      this.javaProcess = null;
-    });
+    console.log('Java process PID:', this.javaProcess.pid);
 
     // Wait for "ready" message
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
-        reject(new Error('Backend startup timeout'));
+        reject(new Error('Backend startup timeout - no ready signal received'));
       }, 10000);
 
-      const handler = (response) => {
-        if (response.command === 'ready') {
-          clearTimeout(timeout);
-          console.log('Java backend ready');
-          resolve();
-        }
+      let readyReceived = false;
+
+      // Handle stdout (responses)
+      const stdoutHandler = (data) => {
+        const output = data.toString();
+        console.log('Java stdout:', output);
+
+        const lines = output.split('\n').filter(line => line.trim());
+
+        lines.forEach(line => {
+          try {
+            const response = JSON.parse(line);
+            console.log('Parsed response:', response);
+
+            if (response.command === 'ready' && !readyReceived) {
+              readyReceived = true;
+              clearTimeout(timeout);
+              console.log('✅ Java backend ready');
+              resolve();
+            } else {
+              this.handleResponse(response);
+            }
+          } catch (e) {
+            console.log('Non-JSON output (probably log):', line);
+          }
+        });
       };
 
-      // Temporarily store the ready handler
-      this._readyHandler = handler;
-      const originalHandler = this.handleResponse.bind(this);
-      this.handleResponse = (response) => {
-        if (response.command === 'ready') {
-          handler(response);
-          this.handleResponse = originalHandler;
-        } else {
-          originalHandler(response);
-        }
+      let stderrOutput = '';
+
+      // Handle stderr
+      const stderrHandler = (data) => {
+        const err = data.toString();
+        stderrOutput += err;
+        console.error('Java stderr:', err);
       };
+
+      // Handle process exit
+      const exitHandler = (code, signal) => {
+        console.log(`Java backend exited with code ${code}, signal: ${signal}`);
+        if (!readyReceived) {
+          clearTimeout(timeout);
+          const errorMsg = stderrOutput
+            ? `Java process exited with code ${code}\nError output:\n${stderrOutput}`
+            : `Java process exited with code ${code} (no error output)`;
+          reject(new Error(errorMsg));
+        }
+        this.javaProcess = null;
+      };
+
+      // Handle spawn errors
+      this.javaProcess.on('error', (error) => {
+        console.error('Failed to start Java process:', error);
+        clearTimeout(timeout);
+        reject(new Error(`Failed to spawn Java process: ${error.message}`));
+      });
+
+      this.javaProcess.stdout.on('data', stdoutHandler);
+      this.javaProcess.stderr.on('data', stderrHandler);
+      this.javaProcess.on('close', exitHandler);
     });
   }
 

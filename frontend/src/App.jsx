@@ -33,13 +33,26 @@ function App() {
       setStatus({ message: 'Please run in Electron environment', type: 'error' });
     }
 
-    // Cleanup on unmount
-    return () => {
-      if (window.require) {
+    // Note: No cleanup here - React StrictMode causes duplicate cleanup/mount cycles
+    // Backend lifecycle is managed by Electron main process on app close
+  }, []);
+
+  // Listen for app closing event from Electron
+  useEffect(() => {
+    if (window.require) {
+      const { ipcRenderer } = window.require('electron');
+
+      const handleAppClosing = () => {
+        console.log('App closing - cleaning up backend');
         docxService.stopBackend();
-      }
-      backendStarting.current = false;
-    };
+      };
+
+      ipcRenderer.on('app-closing', handleAppClosing);
+
+      return () => {
+        ipcRenderer.removeListener('app-closing', handleAppClosing);
+      };
+    }
   }, []);
 
   const startBackend = async () => {

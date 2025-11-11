@@ -53,6 +53,14 @@ app.on('window-all-closed', () => {
     }
 });
 
+// Cleanup before quit
+app.on('before-quit', () => {
+    // Request renderer to cleanup backend
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('app-closing');
+    }
+});
+
 // IPC handlers for file dialogs
 ipcMain.handle('open-file-dialog', async () => {
     const result = await dialog.showOpenDialog(mainWindow, {

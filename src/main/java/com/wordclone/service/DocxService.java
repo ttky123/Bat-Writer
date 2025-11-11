@@ -2,11 +2,13 @@ package com.wordclone.service;
 
 import com.wordclone.model.DocumentContent;
 import org.apache.poi.xwpf.usermodel.*;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTRPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STHighlightColor;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,7 +38,44 @@ public class DocxService {
                         String fontFamily = run.getFontFamily();
                         docRun.setFontFamily(fontFamily != null ? fontFamily : "Calibri");
 
-                        int fontSize = run.getFontSize();
+                        // Get font size - try multiple methods for compatibility with different DOCX formats
+                        int fontSize = -1;
+
+                        // Method 1: Try getFontSize()
+                        try {
+                            fontSize = run.getFontSize();
+                        } catch (Exception e) {
+                            // Ignore
+                        }
+
+                        // Method 2: Try getFontSizeAsDouble()
+                        if (fontSize <= 0) {
+                            try {
+                                Double fontSizeDouble = run.getFontSizeAsDouble();
+                                if (fontSizeDouble != null && fontSizeDouble > 0) {
+                                    fontSize = fontSizeDouble.intValue();
+                                }
+                            } catch (Exception e) {
+                                // Ignore
+                            }
+                        }
+
+                        // Method 3: Try direct access to CTR (underlying XML object)
+                        if (fontSize <= 0) {
+                            try {
+                                CTRPr rPr = run.getCTR().getRPr();
+                                if (rPr != null && rPr.getSz() != null) {
+                                    // sz is in half-points, so divide by 2
+                                    BigInteger szValue = rPr.getSz().getVal();
+                                    if (szValue != null) {
+                                        fontSize = szValue.intValue() / 2;
+                                    }
+                                }
+                            } catch (Exception e) {
+                                // Ignore
+                            }
+                        }
+
                         docRun.setFontSize(fontSize > 0 ? fontSize : 11);
 
                         // Color

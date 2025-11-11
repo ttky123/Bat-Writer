@@ -4,11 +4,11 @@
 
 - **Phase 1 (Core Architecture)**: ✅ 100% (11/11)
 - **Phase 2 (Basic Features)**: ✅ 100% (5/5)
-- **Phase 3 (Text Formatting)**: 🔄 20% (1/5)
+- **Phase 3 (Text Formatting)**: 🔄 70% (14/20) ⬆️
 - **Phase 4 (Advanced Features)**: ⏳ 0% (0/8)
 - **Phase 5 (Testing & Polish)**: ⏳ 0% (0/6)
 
-**총 진행도**: 48% (17/35)
+**총 진행도**: 68% (30/44) ⬆️
 
 ---
 
@@ -57,26 +57,27 @@
 
 ## Phase 3: Text Formatting 🔄 (진행 중)
 
-### 3.1 Basic Text Formatting
+### 3.1 Basic Text Formatting ✅ (완료)
 - [x] **볼드 (Bold)** - Quill 기본 지원
-- [ ] **이탤릭 (Italic)** - DocxService 완전 구현 필요
-- [ ] **밑줄 (Underline)** - DocxService 완전 구현 필요
-- [ ] **취소선 (Strikethrough)** - DocxService 추가 필요
+- [x] **이탤릭 (Italic)** - DocxService 완전 구현
+- [x] **밑줄 (Underline)** - DocxService 완전 구현
+- [x] **취소선 (Strikethrough)** - DocxService 추가 완료
+- [x] HTML → DocumentContent 변환 개선 (중첩 포맷팅 지원)
 - [ ] 포맷팅 유지 테스트 (열기/저장 후 확인)
 
-### 3.2 Font Styling
-- [ ] 폰트 패밀리 변경 (Arial, Times New Roman, Calibri 등)
-  - [ ] Quill → DocumentContent 변환
-  - [ ] DocumentContent → Apache POI 적용
-  - [ ] POI → DocumentContent 읽기
-- [ ] 폰트 크기 변경 (8pt ~ 72pt)
-  - [ ] Quill 크기 → POI 크기 매핑
-  - [ ] 정확한 포인트 단위 변환
-- [ ] 텍스트 색상
-  - [ ] 색상 피커 → Hex 변환
-  - [ ] Apache POI 색상 적용
-- [ ] 배경색 (하이라이트)
-  - [ ] Quill background → POI 구현
+### 3.2 Font Styling ✅ (완료)
+- [x] 폰트 패밀리 변경 (Arial, Times New Roman, Calibri 등)
+  - [x] Quill → DocumentContent 변환 (스타일 추출)
+  - [x] DocumentContent → Apache POI 적용
+  - [x] POI → DocumentContent 읽기
+- [x] 폰트 크기 변경 (8pt ~ 72pt)
+  - [x] Quill 크기 → POI 크기 매핑 (px to pt 변환)
+  - [x] 정확한 포인트 단위 변환
+- [x] 텍스트 색상
+  - [x] RGB → Hex 변환
+  - [x] Apache POI 색상 적용
+- [x] 배경색 (하이라이트)
+  - [x] Quill background → POI 구현 (TextHighlightColor)
 
 ### 3.3 Paragraph Formatting
 - [ ] 텍스트 정렬 (좌/중/우/양쪽 정렬)

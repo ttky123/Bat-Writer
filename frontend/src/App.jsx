@@ -17,9 +17,16 @@ function App() {
   const [wordCount, setWordCount] = useState({ words: 0, chars: 0 });
   const [backendReady, setBackendReady] = useState(false);
   const quillRef = useRef(null);
+  const backendStarting = useRef(false);
 
   // Start Java backend on mount
   useEffect(() => {
+    // Prevent duplicate starts in React StrictMode
+    if (backendStarting.current) {
+      return;
+    }
+    backendStarting.current = true;
+
     if (window.require) {
       startBackend();
     } else {
@@ -31,6 +38,7 @@ function App() {
       if (window.require) {
         docxService.stopBackend();
       }
+      backendStarting.current = false;
     };
   }, []);
 

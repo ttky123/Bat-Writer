@@ -8,6 +8,7 @@ class DocxService {
     this.javaProcess = null;
     this.responseCallbacks = new Map();
     this.requestId = 0;
+    this.isStarting = false;
   }
 
   /**
@@ -18,6 +19,14 @@ class DocxService {
     if (!window.require) {
       throw new Error('Not running in Electron environment');
     }
+
+    // Prevent duplicate starts
+    if (this.javaProcess || this.isStarting) {
+      console.log('Backend already starting or started, skipping...');
+      return;
+    }
+
+    this.isStarting = true;
 
     const { spawn } = window.require('child_process');
     const path = window.require('path');
@@ -59,6 +68,7 @@ class DocxService {
     // Wait for "ready" message
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
+        this.isStarting = false;
         reject(new Error('Backend startup timeout - no ready signal received'));
       }, 10000);
 
@@ -79,6 +89,7 @@ class DocxService {
             if (response.command === 'ready' && !readyReceived) {
               readyReceived = true;
               clearTimeout(timeout);
+              this.isStarting = false;
               console.log('✅ Java backend ready');
               resolve();
             } else {
@@ -99,23 +110,29 @@ class DocxService {
         console.error('Java stderr:', err);
       };
 
-      // Handle process exit
+      // Handle process exit during startup
       const exitHandler = (code, signal) => {
         console.log(`Java backend exited with code ${code}, signal: ${signal}`);
         if (!readyReceived) {
           clearTimeout(timeout);
+          this.isStarting = false;
           const errorMsg = stderrOutput
             ? `Java process exited with code ${code}\nError output:\n${stderrOutput}`
             : `Java process exited with code ${code} (no error output)`;
           reject(new Error(errorMsg));
+          this.javaProcess = null;
+        } else {
+          // Process exited after successful startup
+          console.warn('Java backend exited unexpectedly after startup');
+          this.javaProcess = null;
         }
-        this.javaProcess = null;
       };
 
       // Handle spawn errors
       this.javaProcess.on('error', (error) => {
         console.error('Failed to start Java process:', error);
         clearTimeout(timeout);
+        this.isStarting = false;
         reject(new Error(`Failed to spawn Java process: ${error.message}`));
       });
 
@@ -219,6 +236,7 @@ class DocxService {
       this.javaProcess.kill();
       this.javaProcess = null;
     }
+    this.isStarting = false;
   }
 }
 

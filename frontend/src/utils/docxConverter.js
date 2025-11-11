@@ -264,7 +264,7 @@ export function documentContentToHtml(docContent) {
       if (run.color && run.color !== '#000000') {
         styles.push(`color: ${run.color}`);
       }
-      if (run.backgroundColor && run.backgroundColor !== '') {
+      if (run.backgroundColor && run.backgroundColor !== '' && run.backgroundColor !== 'none') {
         styles.push(`background-color: ${run.backgroundColor}`);
       }
       if (run.fontFamily && run.fontFamily !== 'Calibri') {

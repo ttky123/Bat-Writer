@@ -23,11 +23,31 @@ public class DocxService {
         try (XWPFDocument document = new XWPFDocument(inputStream)) {
             int documentDefaultFontSize = 11; // Document-wide fallback default
 
-            for (XWPFParagraph para : document.getParagraphs()) {
-                List<DocumentContent.Run> runs = new ArrayList<>();
+            // Process body elements (paragraphs and tables) in order
+            for (IBodyElement element : document.getBodyElements()) {
+                if (element instanceof XWPFParagraph) {
+                    XWPFParagraph para = (XWPFParagraph) element;
+                    paragraphs.add(readParagraph(para, document, documentDefaultFontSize));
+                } else if (element instanceof XWPFTable) {
+                    XWPFTable table = (XWPFTable) element;
+                    paragraphs.add(readTable(table, document, documentDefaultFontSize));
+                }
+            }
+        }
 
-                // Try to get font size from THIS paragraph's style
-                int paragraphDefaultFontSize = documentDefaultFontSize;
+        DocumentContent content = new DocumentContent();
+        content.setParagraphs(paragraphs);
+        return content;
+    }
+
+    /**
+     * Read a single paragraph from DOCX
+     */
+    private DocumentContent.Paragraph readParagraph(XWPFParagraph para, XWPFDocument document, int documentDefaultFontSize) {
+        List<DocumentContent.Run> runs = new ArrayList<>();
+
+        // Try to get font size from THIS paragraph's style
+        int paragraphDefaultFontSize = documentDefaultFontSize;
 
                 // Read font size from paragraph style (each paragraph may have different style)
                 try {
@@ -221,15 +241,142 @@ public class DocxService {
                 } catch (Exception e) {
                     // If line spacing is not set, use default 1.0
                 }
-                docParagraph.setLineSpacing(lineSpacing);
+        docParagraph.setLineSpacing(lineSpacing);
 
-                paragraphs.add(docParagraph);
+        // Set type as text paragraph
+        docParagraph.setType("text");
+        docParagraph.setTable(null);
+
+        return docParagraph;
+    }
+
+    /**
+     * Read a table from DOCX
+     */
+    private DocumentContent.Paragraph readTable(XWPFTable xwpfTable, XWPFDocument document, int documentDefaultFontSize) {
+        DocumentContent.Table table = new DocumentContent.Table();
+        List<DocumentContent.TableRow> rows = new ArrayList<>();
+
+        // Read table properties
+        int borderWidth = 4; // Default border width (4 twips = 0.2pt)
+        String borderColor = "000000"; // Default black
+
+        // Try to read border settings from first row/cell (simplified)
+        try {
+            if (xwpfTable.getNumberOfRows() > 0) {
+                XWPFTableRow firstRow = xwpfTable.getRow(0);
+                if (firstRow.getTableCells().size() > 0) {
+                    // Border info can be read from CTTblPr, but it's complex
+                    // For simplicity, use defaults
+                }
             }
+        } catch (Exception e) {
+            // Use defaults
         }
 
-        DocumentContent content = new DocumentContent();
-        content.setParagraphs(paragraphs);
-        return content;
+        table.setBorderWidth(borderWidth);
+        table.setBorderColor(borderColor);
+
+        // Read each row
+        for (XWPFTableRow xwpfRow : xwpfTable.getRows()) {
+            DocumentContent.TableRow row = new DocumentContent.TableRow();
+            List<DocumentContent.TableCell> cells = new ArrayList<>();
+
+            // Row height (optional)
+            int rowHeight = 0;
+            try {
+                if (xwpfRow.getHeight() > 0) {
+                    rowHeight = xwpfRow.getHeight();
+                }
+            } catch (Exception e) {
+                // Height not set
+            }
+            row.setHeight(rowHeight);
+
+            // Read each cell
+            for (XWPFTableCell xwpfCell : xwpfRow.getTableCells()) {
+                DocumentContent.TableCell cell = new DocumentContent.TableCell();
+                List<DocumentContent.Paragraph> cellParagraphs = new ArrayList<>();
+
+                // Read all paragraphs in the cell
+                for (XWPFParagraph para : xwpfCell.getParagraphs()) {
+                    cellParagraphs.add(readParagraph(para, document, documentDefaultFontSize));
+                }
+
+                if (cellParagraphs.isEmpty()) {
+                    // Add empty paragraph if cell is empty
+                    DocumentContent.Paragraph emptyPara = new DocumentContent.Paragraph();
+                    emptyPara.setType("text");
+                    emptyPara.setRuns(new ArrayList<>());
+                    emptyPara.setAlignment("LEFT");
+                    emptyPara.setIndentation(0);
+                    emptyPara.setListType(null);
+                    emptyPara.setListLevel(0);
+                    emptyPara.setLineSpacing(1.0);
+                    emptyPara.setTable(null);
+                    cellParagraphs.add(emptyPara);
+                }
+
+                cell.setParagraphs(cellParagraphs);
+
+                // Cell span (merged cells)
+                // POI uses getGridSpan() for column span, rowspan is more complex
+                int colSpan = 1;
+                try {
+                    if (xwpfCell.getCTTc() != null && xwpfCell.getCTTc().getTcPr() != null) {
+                        if (xwpfCell.getCTTc().getTcPr().getGridSpan() != null) {
+                            colSpan = xwpfCell.getCTTc().getTcPr().getGridSpan().getVal().intValue();
+                        }
+                    }
+                } catch (Exception e) {
+                    // Default to 1
+                }
+                cell.setColSpan(colSpan);
+                cell.setRowSpan(1); // Row span is complex in POI, default to 1 for now
+
+                // Background color
+                String bgColor = "";
+                try {
+                    if (xwpfCell.getColor() != null) {
+                        bgColor = xwpfCell.getColor();
+                    }
+                } catch (Exception e) {
+                    // No background color
+                }
+                cell.setBackgroundColor(bgColor);
+
+                // Cell width
+                int cellWidth = 0;
+                try {
+                    if (xwpfCell.getWidth() > 0) {
+                        cellWidth = xwpfCell.getWidth();
+                    }
+                } catch (Exception e) {
+                    // Width not set
+                }
+                cell.setWidth(cellWidth);
+
+                cells.add(cell);
+            }
+
+            row.setCells(cells);
+            rows.add(row);
+        }
+
+        table.setRows(rows);
+
+        // Create a "table paragraph" wrapper
+        DocumentContent.Paragraph tableParagraph = new DocumentContent.Paragraph();
+        tableParagraph.setType("table");
+        tableParagraph.setTable(table);
+        tableParagraph.setRuns(null);
+        tableParagraph.setAlignment(null);
+        tableParagraph.setIndentation(0);
+        tableParagraph.setListType(null);
+        tableParagraph.setListLevel(0);
+        tableParagraph.setLineSpacing(1.0);
+
+        return tableParagraph;
     }
 
     /**
@@ -243,6 +390,14 @@ public class DocxService {
         BigInteger bulletNumId = null;
 
         for (DocumentContent.Paragraph docParagraph : content.getParagraphs()) {
+            // Check if this is a table or a text paragraph
+            if ("table".equals(docParagraph.getType()) && docParagraph.getTable() != null) {
+                // Write table
+                writeTable(document, docParagraph.getTable());
+                continue;
+            }
+
+            // Write text paragraph
             XWPFParagraph paragraph = document.createParagraph();
 
             // Set alignment
@@ -350,6 +505,156 @@ public class DocxService {
     }
 
     /**
+     * Write a table to DOCX document
+     */
+    private void writeTable(XWPFDocument document, DocumentContent.Table table) {
+        if (table == null || table.getRows() == null || table.getRows().isEmpty()) {
+            return;
+        }
+
+        // Create table with rows and columns
+        int numRows = table.getRows().size();
+        int numCols = table.getRows().get(0).getCells().size();
+        XWPFTable xwpfTable = document.createTable(numRows, numCols);
+
+        // Set table borders (simplified)
+        // Border width and color can be set through CTTblPr, but it's complex
+        // For now, use default borders
+
+        // Process each row
+        for (int rowIdx = 0; rowIdx < table.getRows().size(); rowIdx++) {
+            DocumentContent.TableRow docRow = table.getRows().get(rowIdx);
+            XWPFTableRow xwpfRow = xwpfTable.getRow(rowIdx);
+
+            // Set row height if specified
+            if (docRow.getHeight() > 0) {
+                xwpfRow.setHeight(docRow.getHeight());
+            }
+
+            // Process each cell
+            for (int colIdx = 0; colIdx < docRow.getCells().size(); colIdx++) {
+                DocumentContent.TableCell docCell = docRow.getCells().get(colIdx);
+                XWPFTableCell xwpfCell;
+
+                // Get or create cell
+                if (colIdx < xwpfRow.getTableCells().size()) {
+                    xwpfCell = xwpfRow.getCell(colIdx);
+                } else {
+                    xwpfCell = xwpfRow.createCell();
+                }
+
+                // Clear existing paragraphs in cell
+                while (xwpfCell.getParagraphs().size() > 0) {
+                    xwpfCell.removeParagraph(0);
+                }
+
+                // Add cell content (paragraphs)
+                if (docCell.getParagraphs() != null && !docCell.getParagraphs().isEmpty()) {
+                    for (DocumentContent.Paragraph docPara : docCell.getParagraphs()) {
+                        XWPFParagraph cellPara = xwpfCell.addParagraph();
+                        writeParagraphContent(cellPara, docPara);
+                    }
+                } else {
+                    // Add empty paragraph if cell is empty
+                    xwpfCell.addParagraph();
+                }
+
+                // Set cell background color
+                if (docCell.getBackgroundColor() != null && !docCell.getBackgroundColor().isEmpty()) {
+                    xwpfCell.setColor(docCell.getBackgroundColor());
+                }
+
+                // Set cell width if specified
+                if (docCell.getWidth() > 0) {
+                    xwpfCell.setWidth(String.valueOf(docCell.getWidth()));
+                }
+
+                // Set column span (merged cells)
+                if (docCell.getColSpan() > 1) {
+                    try {
+                        if (xwpfCell.getCTTc().getTcPr() == null) {
+                            xwpfCell.getCTTc().addNewTcPr();
+                        }
+                        xwpfCell.getCTTc().getTcPr().addNewGridSpan().setVal(BigInteger.valueOf(docCell.getColSpan()));
+                    } catch (Exception e) {
+                        // Failed to set grid span
+                    }
+                }
+
+                // Note: Row span is more complex in POI, skipping for now
+            }
+        }
+    }
+
+    /**
+     * Write paragraph content (text, formatting) to an existing XWPFParagraph
+     */
+    private void writeParagraphContent(XWPFParagraph paragraph, DocumentContent.Paragraph docParagraph) {
+        // Set alignment
+        try {
+            if (docParagraph.getAlignment() != null) {
+                ParagraphAlignment alignment = ParagraphAlignment.valueOf(docParagraph.getAlignment().toUpperCase());
+                paragraph.setAlignment(alignment);
+            }
+        } catch (Exception e) {
+            paragraph.setAlignment(ParagraphAlignment.LEFT);
+        }
+
+        // Set indentation
+        if (docParagraph.getIndentation() > 0) {
+            paragraph.setIndentationLeft(docParagraph.getIndentation() * 20);
+        }
+
+        // Set line spacing
+        if (docParagraph.getLineSpacing() > 0) {
+            int spacingValue = (int) (docParagraph.getLineSpacing() * 240);
+            paragraph.setSpacingBetween(spacingValue);
+        }
+
+        // Add runs
+        if (docParagraph.getRuns() != null) {
+            for (DocumentContent.Run docRun : docParagraph.getRuns()) {
+                XWPFRun run = paragraph.createRun();
+                run.setText(docRun.getText());
+                run.setBold(docRun.isBold());
+                run.setItalic(docRun.isItalic());
+
+                if (docRun.isUnderline()) {
+                    run.setUnderline(UnderlinePatterns.SINGLE);
+                }
+
+                if (docRun.isStrike()) {
+                    run.setStrikeThrough(true);
+                }
+
+                // Font settings
+                run.setFontFamily(docRun.getFontFamily());
+                run.setFontSize(docRun.getFontSize());
+
+                // Color
+                String color = docRun.getColor();
+                if (color != null && color.startsWith("#")) {
+                    color = color.substring(1);
+                }
+                if (color != null && !color.isEmpty()) {
+                    run.setColor(color);
+                }
+
+                // Background color
+                String bgColor = docRun.getBackgroundColor();
+                if (bgColor != null && !bgColor.isEmpty()) {
+                    try {
+                        STHighlightColor.Enum highlightColor = STHighlightColor.Enum.forString(bgColor);
+                        run.setTextHighlightColor(highlightColor.toString());
+                    } catch (Exception e) {
+                        // Invalid highlight color
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Create a blank document
      */
     public DocumentContent createBlankDocument() {
@@ -373,11 +678,13 @@ public class DocxService {
 
         runs.add(run);
         paragraph.setRuns(runs);
+        paragraph.setType("text");
         paragraph.setAlignment("LEFT");
         paragraph.setIndentation(0);
         paragraph.setListType(null);
         paragraph.setListLevel(0);
         paragraph.setLineSpacing(1.0);
+        paragraph.setTable(null);
 
         paragraphs.add(paragraph);
         content.setParagraphs(paragraphs);

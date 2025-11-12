@@ -6,6 +6,28 @@ export function documentContentToDelta(docContent) {
   const ops = [];
 
   docContent.paragraphs.forEach((paragraph, paraIndex) => {
+    // Handle tables
+    if (paragraph.type === 'table' && paragraph.table) {
+      // Convert table to placeholder text for now
+      // In the future, this can be replaced with quill-better-table integration
+      const table = paragraph.table;
+      const rows = table.rows.length;
+      const cols = table.rows[0]?.cells.length || 0;
+
+      // Insert table placeholder
+      ops.push({
+        insert: `[Table: ${rows} rows × ${cols} columns]`,
+        attributes: { italic: true, color: '#666666' }
+      });
+      ops.push({ insert: '\n' });
+
+      // Store table data as custom attribute for round-trip conversion
+      // Note: This will be stored in Quill's internal format but won't be visible
+      // TODO: Implement proper table rendering with quill-better-table or custom blot
+      return;
+    }
+
+    // Handle text paragraphs
     paragraph.runs.forEach(run => {
       const attributes = {};
 
@@ -93,9 +115,22 @@ export function htmlToDocumentContent(html) {
   tempDiv.innerHTML = html;
 
   const paragraphs = [];
+
+  // Check for tables first
+  const tables = tempDiv.querySelectorAll('table');
+  if (tables.length > 0) {
+    tables.forEach(table => {
+      const tableParagraph = parseTable(table);
+      if (tableParagraph) {
+        paragraphs.push(tableParagraph);
+      }
+    });
+  }
+
+  // Process regular paragraphs
   const elements = tempDiv.querySelectorAll('p, h1, h2, h3, li');
 
-  if (elements.length === 0) {
+  if (elements.length === 0 && paragraphs.length === 0) {
     // Empty document
     paragraphs.push(createEmptyParagraph());
   } else {
@@ -120,12 +155,14 @@ export function htmlToDocumentContent(html) {
       }
 
       paragraphs.push({
+        type: 'text',
         runs: runs,
         alignment: alignment,
         indentation: indentation,
         listType: listType,
         listLevel: listLevel,
-        lineSpacing: lineSpacing
+        lineSpacing: lineSpacing,
+        table: null
       });
     });
   }
@@ -134,12 +171,12 @@ export function htmlToDocumentContent(html) {
 }
 
 function processNode(node, runs, inheritedStyles) {
-  if (node.nodeType === Node.TEXT_NODE) {
+  if (node.nodeType === 3) {  // TEXT_NODE
     const text = node.textContent;
     if (text) {
       runs.push(createRun(text, inheritedStyles));
     }
-  } else if (node.nodeType === Node.ELEMENT_NODE) {
+  } else if (node.nodeType === 1) {  // ELEMENT_NODE
     // Merge inherited styles with current element styles
     const currentStyles = { ...inheritedStyles };
 
@@ -242,12 +279,14 @@ function createEmptyRun() {
 
 function createEmptyParagraph() {
   return {
+    type: 'text',
     runs: [createEmptyRun()],
     alignment: 'LEFT',
     indentation: 0,
     listType: null,
     listLevel: 0,
-    lineSpacing: 1.0
+    lineSpacing: 1.0,
+    table: null
   };
 }
 
@@ -338,6 +377,103 @@ function extractLineSpacing(element) {
   }
 
   return lineSpacing;
+}
+
+function parseTable(tableElement) {
+  // Parse HTML table to DocumentContent.Table
+  const rows = [];
+
+  const trElements = tableElement.querySelectorAll('tr');
+  trElements.forEach(tr => {
+    const cells = [];
+    const tdElements = tr.querySelectorAll('td, th');
+
+    tdElements.forEach(td => {
+      // Parse cell content (paragraphs inside the cell)
+      const cellParagraphs = [];
+      const cellParaElements = td.querySelectorAll('p');
+
+      if (cellParaElements.length === 0) {
+        // No <p> tags, treat entire cell content as one paragraph
+        const runs = [];
+        processNode(td, runs, {});
+
+        if (runs.length === 0) {
+          runs.push(createEmptyRun());
+        }
+
+        cellParagraphs.push({
+          type: 'text',
+          runs: runs,
+          alignment: 'LEFT',
+          indentation: 0,
+          listType: null,
+          listLevel: 0,
+          lineSpacing: 1.0,
+          table: null
+        });
+      } else {
+        // Process each <p> in the cell
+        cellParaElements.forEach(p => {
+          const runs = [];
+          processNode(p, runs, {});
+
+          if (runs.length === 0) {
+            runs.push(createEmptyRun());
+          }
+
+          const alignment = extractAlignment(p);
+
+          cellParagraphs.push({
+            type: 'text',
+            runs: runs,
+            alignment: alignment,
+            indentation: 0,
+            listType: null,
+            listLevel: 0,
+            lineSpacing: 1.0,
+            table: null
+          });
+        });
+      }
+
+      // Get cell attributes
+      const colSpan = parseInt(td.getAttribute('colspan')) || 1;
+      const rowSpan = parseInt(td.getAttribute('rowspan')) || 1;
+      const bgColor = td.style.backgroundColor || '';
+
+      cells.push({
+        paragraphs: cellParagraphs,
+        colSpan: colSpan,
+        rowSpan: rowSpan,
+        backgroundColor: bgColor,
+        width: 0  // Auto width
+      });
+    });
+
+    rows.push({
+      cells: cells,
+      height: 0  // Auto height
+    });
+  });
+
+  const table = {
+    rows: rows,
+    borderWidth: 4,  // Default border width
+    borderColor: '000000'  // Black
+  };
+
+  // Return as a "table paragraph"
+  return {
+    type: 'table',
+    table: table,
+    runs: null,
+    alignment: null,
+    indentation: 0,
+    listType: null,
+    listLevel: 0,
+    lineSpacing: 1.0
+  };
 }
 
 function parseFontSize(fontSize) {

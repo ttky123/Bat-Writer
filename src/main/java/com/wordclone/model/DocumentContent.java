@@ -16,12 +16,42 @@ public class DocumentContent {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class Paragraph {
-        private List<Run> runs;
+        private String type;  // "text" or "table"
+        private List<Run> runs;  // for text paragraphs
         private String alignment;
         private int indentation;
         private String listType;  // "ordered", "bullet", or null
         private int listLevel;    // 0, 1, 2, ... for nested lists
         private double lineSpacing;  // 1.0 (single), 1.5, 2.0 (double), etc.
+        private Table table;  // for table paragraphs (when type = "table")
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Table {
+        private List<TableRow> rows;
+        private int borderWidth;  // in twips (20 twips = 1 pt)
+        private String borderColor;  // hex color
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TableRow {
+        private List<TableCell> cells;
+        private int height;  // in twips (optional, 0 = auto)
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TableCell {
+        private List<Paragraph> paragraphs;  // cell content
+        private int colSpan;  // for merged cells (default 1)
+        private int rowSpan;  // for merged cells (default 1)
+        private String backgroundColor;  // hex color
+        private int width;  // in twips (optional, 0 = auto)
     }
 
     @Data

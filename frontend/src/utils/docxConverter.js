@@ -21,7 +21,8 @@ export function documentContentToDelta(docContent) {
       }
 
       // Font size - convert pt to px (1pt = 4/3 px)
-      if (run.fontSize && run.fontSize !== 11) {
+      // Always set font size explicitly, including default 11pt
+      if (run.fontSize) {
         const px = Math.round(run.fontSize * 4 / 3);
         attributes.size = `${px}px`;
       }

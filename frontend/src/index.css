@@ -20,13 +20,14 @@ body {
 /* Quill editor styles */
 .ql-container {
   font-family: 'Calibri', 'Times New Roman', Arial, sans-serif;
-  font-size: 16px;
+  font-size: 15px; /* Default 11pt = 15px */
 }
 
 .ql-editor {
   min-height: 500px;
   padding: 60px 80px;
   background: white;
+  font-size: 15px; /* Default 11pt = 15px */
 }
 
 .ql-editor p {

@@ -8,9 +8,16 @@ const CustomSizeStyle = new Parchment.Attributor.Style('size', 'font-size', {
   whitelist: null  // Allow any size value
 });
 
+// Create a custom font attributor using inline styles
+const CustomFontStyle = new Parchment.Attributor.Style('font', 'font-family', {
+  scope: Parchment.Scope.INLINE,
+  whitelist: null  // Allow any font family
+});
+
 export function registerCustomFormats() {
-  // Register our custom size format (overwrites default)
+  // Register our custom formats (overwrites defaults)
   Quill.register(CustomSizeStyle, true);
+  Quill.register(CustomFontStyle, true);
 }
 
 // Convert pt to px (1pt = 4/3 px at 96 DPI)

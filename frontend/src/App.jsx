@@ -65,25 +65,22 @@ function App() {
       const quill = quillRef.current.getEditor();
       addClipboardMatcher(quill);
 
-      // Debug: Log format changes when selection changes
-      quill.on('selection-change', (range, oldRange, source) => {
-        if (range) {
-          const format = quill.getFormat(range);
-          console.log('=== Selection changed ===');
-          console.log('Current format:', format);
-          console.log('Size value:', format.size);
-
-          // Check toolbar select element
-          setTimeout(() => {
-            const sizeSelect = document.querySelector('.ql-toolbar select.ql-size');
-            if (sizeSelect) {
-              console.log('Toolbar select value:', sizeSelect.value);
-              console.log('Toolbar select has 26pt option:',
-                Array.from(sizeSelect.options).some(o => o.value === '26pt'));
+      // Fix toolbar size dropdown labels - Quill shows "Normal" because options have no text
+      setTimeout(() => {
+        const sizeSelect = document.querySelector('.ql-toolbar select.ql-size');
+        if (sizeSelect) {
+          Array.from(sizeSelect.options).forEach(option => {
+            if (option.value) {
+              // Set the visible text to match the value (e.g., "26pt")
+              option.textContent = option.value;
+            } else {
+              // Empty value means "Normal" size (11pt)
+              option.textContent = 'Normal (11pt)';
             }
-          }, 100);
+          });
+          console.log('Toolbar size dropdown labels fixed');
         }
-      });
+      }, 100);
     }
   }, [quillRef.current]);
 

@@ -75,16 +75,16 @@ function App() {
         });
 
         // Fix the picker items (Quill's custom dropdown UI)
+        // Only set data-label attribute, NOT textContent (Quill renders from data-label)
         const sizePicker = sizeSelect.parentElement;
         if (sizePicker) {
           const pickerItems = sizePicker.querySelectorAll('.ql-picker-item');
           pickerItems.forEach(item => {
             const value = item.getAttribute('data-value');
             if (value) {
-              item.textContent = value;
+              // Only set data-label, Quill will render it
               item.setAttribute('data-label', value);
             } else {
-              item.textContent = 'Normal (11pt)';
               item.setAttribute('data-label', 'Normal (11pt)');
             }
           });

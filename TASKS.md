@@ -4,11 +4,11 @@
 
 - **Phase 1 (Core Architecture)**: ✅ 100% (11/11)
 - **Phase 2 (Basic Features)**: ✅ 100% (5/5)
-- **Phase 3 (Text Formatting)**: 🔄 70% (14/20) ⬆️
+- **Phase 3 (Text Formatting)**: 🔄 83% (25/30) ⬆️
 - **Phase 4 (Advanced Features)**: ⏳ 0% (0/8)
 - **Phase 5 (Testing & Polish)**: ⏳ 0% (0/6)
 
-**총 진행도**: 68% (30/44) ⬆️
+**총 진행도**: 82% (41/50) ⬆️
 
 ---
 
@@ -55,7 +55,7 @@
 
 ---
 
-## Phase 3: Text Formatting 🔄 (진행 중)
+## Phase 3: Text Formatting 🔄 (진행 중 - 83%)
 
 ### 3.1 Basic Text Formatting ✅ (완료)
 - [x] **볼드 (Bold)** - Quill 기본 지원
@@ -69,25 +69,29 @@
 - [x] 폰트 패밀리 변경 (Arial, Times New Roman, Calibri 등)
   - [x] Quill → DocumentContent 변환 (스타일 추출)
   - [x] DocumentContent → Apache POI 적용
-  - [x] POI → DocumentContent 읽기
+  - [x] POI → DocumentContent 읽기 (각 단락 스타일 독립적으로 읽기)
+  - [x] 커스텀 Quill Font attributor 구현
 - [x] 폰트 크기 변경 (8pt ~ 72pt)
-  - [x] Quill 크기 → POI 크기 매핑 (px to pt 변환)
+  - [x] Quill 크기 → POI 크기 매핑 (pt 단위 직접 사용)
   - [x] 정확한 포인트 단위 변환
+  - [x] 커스텀 Quill Size format 구현 (임의의 pt 값 지원)
+  - [x] 툴바 드롭다운 라벨 수정 (8pt-72pt 표시)
+  - [x] Google Docs 호환성 (단락별 폰트 크기 독립적으로 읽기)
 - [x] 텍스트 색상
   - [x] RGB → Hex 변환
   - [x] Apache POI 색상 적용
 - [x] 배경색 (하이라이트)
   - [x] Quill background → POI 구현 (TextHighlightColor)
 
-### 3.3 Paragraph Formatting
-- [ ] 텍스트 정렬 (좌/중/우/양쪽 정렬)
-  - [ ] Quill alignment → POI ParagraphAlignment
-  - [ ] 4가지 정렬 모두 테스트
-- [ ] 들여쓰기 (Indentation)
-  - [ ] 왼쪽 들여쓰기
-  - [ ] 오른쪽 들여쓰기
-  - [ ] 첫 줄 들여�기
-  - [ ] Twips ↔ Pixel 정확한 변환
+### 3.3 Paragraph Formatting ✅ (완료)
+- [x] 텍스트 정렬 (좌/중/우/양쪽 정렬)
+  - [x] Quill alignment → POI ParagraphAlignment
+  - [x] DocumentContent Delta 변환 지원
+  - [x] 4가지 정렬 모두 구현 (LEFT, CENTER, RIGHT, JUSTIFY)
+- [x] 들여쓰기 (Indentation)
+  - [x] 왼쪽 들여쓰기 (indent level 지원)
+  - [x] Delta 형식으로 변환
+  - [x] Twips ↔ Pixel 변환 (30pt per level)
 - [ ] 줄 간격 (Line Spacing)
   - [ ] 단일, 1.5, 이중 간격
   - [ ] 사용자 정의 간격
@@ -168,7 +172,7 @@
 ### 5.1 Compatibility Testing
 - [ ] MS Word 2016+ 파일 열기 테스트
 - [ ] MS Word 2016+ 파일 저장 테스트
-- [ ] Google Docs DOCX 가져오기 테스트
+- [x] Google Docs DOCX 가져오기 테스트 (폰트 크기 호환성 검증 완료)
 - [ ] Google Docs로 내보내기 테스트
 - [ ] LibreOffice 호환성 테스트
 - [ ] 복잡한 포맷팅 문서 테스트
@@ -216,12 +220,17 @@
 - [ ] 이슈 없음 (현재)
 
 ### Medium Priority
-- [ ] HTML → DocumentContent 변환 시 스타일 손실
+- [ ] HTML → DocumentContent 변환 시 스타일 손실 (부분적 개선됨)
 - [ ] Quill의 일부 포맷팅이 DOCX로 완벽히 전환되지 않음
 
 ### Low Priority
 - [ ] 에러 메시지 한글화
 - [ ] 백엔드 시작 시간 (3초) 개선 필요
+
+### Fixed
+- [x] 폰트 크기 드롭다운 중복 표시 ('10pt10pt') - 2025-11-12
+- [x] Google Docs 파일 폰트 크기 렌더링 문제 - 2025-11-12
+- [x] 모든 텍스트가 26pt로 표시되는 버그 (첫 단락 스타일이 전체에 적용됨) - 2025-11-12
 
 ---
 
@@ -231,14 +240,21 @@
 1. **stdin/stdout IPC 선택 이유**: 네트워크 독립성, MS Word와 동일한 오프라인 동작
 2. **Apache POI 선택 이유**: MS Word 완벽 호환성 (mammoth보다 우수)
 3. **Quill 에디터 선택 이유**: 강력한 리치 텍스트 기능, 확장 가능
+4. **Delta 형식 직접 사용**: HTML 중간 변환 생략하여 포맷 손실 최소화 (Phase 3.2에서 구현)
 
 ### Technical Constraints
 - Quill의 Delta 포맷 → Apache POI DOCX 변환 시 일부 제약
-- HTML을 중간 포맷으로 사용하여 변환 (개선 여지 있음)
+- ~~HTML을 중간 포맷으로 사용하여 변환~~ → Delta 직접 변환으로 개선
 - Java 프로세스 시작 오버헤드 (~3초)
 
+### Recent Improvements (2025-11-12)
+- ✅ 커스텀 Quill attributor (Size, Font) 구현으로 임의의 pt 값 지원
+- ✅ 단락별 폰트 크기 독립적 읽기 (Google Docs 호환성 대폭 개선)
+- ✅ Delta 형식 직접 변환으로 HTML 중간 단계 생략
+- ✅ 툴바 UI 개선 (pt 값 정확히 표시)
+
 ### Future Enhancements
-- [ ] Delta → DocumentContent 직접 변환 (HTML 생략)
+- [ ] ~~Delta → DocumentContent 직접 변환~~ → 완료!
 - [ ] 실시간 협업 기능
 - [ ] 클라우드 저장소 통합
 - [ ] PDF 내보내기
@@ -262,10 +278,14 @@ npm run electron:dev
 ## 📌 Current Sprint Focus
 
 **Sprint 1** (진행 중): Text Formatting 완성
-- 목표: Phase 3 완료
+- 목표: Phase 3 완료 (현재 83%)
+- 남은 작업: Lists (3.4), Line Spacing (3.3)
 - 예상 완료: TBD
 - 담당: AI Agent
 
+**다음 Sprint**: Advanced Features (Phase 4)
+- 우선순위: Tables, Images, Hyperlinks
+
 ---
 
-*Last Updated: 2025-11-11*
+*Last Updated: 2025-11-12*

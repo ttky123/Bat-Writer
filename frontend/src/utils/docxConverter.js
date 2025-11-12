@@ -20,11 +20,10 @@ export function documentContentToDelta(docContent) {
         attributes.font = run.fontFamily;
       }
 
-      // Font size - convert pt to px (1pt = 4/3 px)
+      // Font size - use pt units directly (no conversion)
       // Always set font size explicitly, including default 11pt
       if (run.fontSize) {
-        const px = Math.round(run.fontSize * 4 / 3);
-        attributes.size = `${px}px`;
+        attributes.size = `${run.fontSize}pt`;
       }
 
       // Text color
@@ -339,9 +338,8 @@ export function documentContentToHtml(docContent) {
         styles.push(`font-family: '${run.fontFamily}'`);
       }
       if (run.fontSize && run.fontSize !== 11) {
-        // Convert pt to px (1pt = 4/3 px)
-        const px = Math.round(run.fontSize * 4 / 3);
-        styles.push(`font-size: ${px}px`);
+        // Use pt units directly
+        styles.push(`font-size: ${run.fontSize}pt`);
       }
 
       const styleAttr = styles.length > 0 ? ` style="${styles.join('; ')}"` : '';

@@ -72,6 +72,16 @@ function App() {
           console.log('=== Selection changed ===');
           console.log('Current format:', format);
           console.log('Size value:', format.size);
+
+          // Check toolbar select element
+          setTimeout(() => {
+            const sizeSelect = document.querySelector('.ql-toolbar select.ql-size');
+            if (sizeSelect) {
+              console.log('Toolbar select value:', sizeSelect.value);
+              console.log('Toolbar select has 26pt option:',
+                Array.from(sizeSelect.options).some(o => o.value === '26pt'));
+            }
+          }, 100);
         }
       });
     }

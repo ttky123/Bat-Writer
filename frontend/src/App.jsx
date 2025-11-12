@@ -9,7 +9,7 @@ import {
 import StatusBar from './components/StatusBar';
 import docxService from './services/docxService';
 import { htmlToDocumentContent, documentContentToHtml } from './utils/docxConverter';
-import { registerCustomFormats, fontSizes } from './utils/quillCustomFormats';
+import { registerCustomFormats, fontSizes, addClipboardMatcher } from './utils/quillCustomFormats';
 
 // Register custom Quill formats before any components render
 registerCustomFormats();
@@ -58,6 +58,14 @@ function App() {
       };
     }
   }, []);
+
+  // Register clipboard matcher when Quill is ready
+  useEffect(() => {
+    if (quillRef.current) {
+      const quill = quillRef.current.getEditor();
+      addClipboardMatcher(quill);
+    }
+  }, [quillRef.current]);
 
   const startBackend = async () => {
     try {

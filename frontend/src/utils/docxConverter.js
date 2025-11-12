@@ -271,7 +271,9 @@ export function documentContentToHtml(docContent) {
         styles.push(`font-family: '${run.fontFamily}'`);
       }
       if (run.fontSize && run.fontSize !== 11) {
-        styles.push(`font-size: ${run.fontSize}pt`);
+        // Convert pt to px (1pt = 4/3 px)
+        const px = Math.round(run.fontSize * 4 / 3);
+        styles.push(`font-size: ${px}px`);
       }
 
       const styleAttr = styles.length > 0 ? ` style="${styles.join('; ')}"` : '';

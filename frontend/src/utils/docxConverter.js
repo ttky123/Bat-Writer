@@ -55,6 +55,14 @@ export function documentContentToDelta(docContent) {
       paraAttributes.indent = Math.floor(paragraph.indentation / 30);
     }
 
+    // Add list formatting
+    if (paragraph.listType) {
+      paraAttributes.list = paragraph.listType; // 'ordered' or 'bullet'
+      if (paragraph.listLevel && paragraph.listLevel > 0) {
+        paraAttributes.indent = paragraph.listLevel;
+      }
+    }
+
     if (Object.keys(paraAttributes).length > 0) {
       ops.push({ insert: '\n', attributes: paraAttributes });
     } else {
@@ -92,6 +100,9 @@ export function htmlToDocumentContent(html) {
       const alignment = extractAlignment(element);
       const indentation = extractIndentation(element);
 
+      // Get list information
+      const { listType, listLevel } = extractListInfo(element);
+
       // Process child nodes recursively
       processNode(element, runs, {});
 
@@ -102,7 +113,9 @@ export function htmlToDocumentContent(html) {
       paragraphs.push({
         runs: runs,
         alignment: alignment,
-        indentation: indentation
+        indentation: indentation,
+        listType: listType,
+        listLevel: listLevel
       });
     });
   }
@@ -221,7 +234,9 @@ function createEmptyParagraph() {
   return {
     runs: [createEmptyRun()],
     alignment: 'LEFT',
-    indentation: 0
+    indentation: 0,
+    listType: null,
+    listLevel: 0
   };
 }
 
@@ -257,6 +272,37 @@ function extractIndentation(element) {
   }
 
   return 0;
+}
+
+function extractListInfo(element) {
+  // Check if element is a list item
+  if (element.tagName.toUpperCase() !== 'LI') {
+    return { listType: null, listLevel: 0 };
+  }
+
+  // Determine list type from parent element
+  const parentList = element.parentElement;
+  let listType = null;
+
+  if (parentList) {
+    const parentTag = parentList.tagName.toUpperCase();
+    if (parentTag === 'OL') {
+      listType = 'ordered';
+    } else if (parentTag === 'UL') {
+      listType = 'bullet';
+    }
+  }
+
+  // Extract list level from ql-indent-N class
+  let listLevel = 0;
+  if (element.className) {
+    const match = element.className.match(/ql-indent-(\d+)/);
+    if (match) {
+      listLevel = parseInt(match[1]);
+    }
+  }
+
+  return { listType, listLevel };
 }
 
 function parseFontSize(fontSize) {

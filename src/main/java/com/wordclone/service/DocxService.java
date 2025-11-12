@@ -168,6 +168,45 @@ public class DocxService {
                 int indentation = para.getIndentationLeft();
                 docParagraph.setIndentation(indentation / 20); // Convert twips to points
 
+                // List information
+                String listType = null;
+                int listLevel = 0;
+
+                BigInteger numID = para.getNumID();
+                if (numID != null) {
+                    // This paragraph is part of a list
+                    BigInteger ilvl = para.getNumIlvl();
+                    if (ilvl != null) {
+                        listLevel = ilvl.intValue();
+                    }
+
+                    // Determine if it's ordered or bullet by checking numbering format
+                    try {
+                        org.openxmlformats.schemas.wordprocessingml.x2006.main.CTNumLvl numLvl =
+                            document.getNumbering().getNum(numID).getCTNum().getAbstractNumId() != null ?
+                            document.getNumbering().getAbstractNum(
+                                document.getNumbering().getNum(numID).getCTNum().getAbstractNumId().getVal()
+                            ).getLvl(listLevel) : null;
+
+                        if (numLvl != null && numLvl.getNumFmt() != null) {
+                            String numFmt = numLvl.getNumFmt().getVal().toString();
+                            // If numFmt is "bullet" or contains bullet-related format, it's a bullet list
+                            if (numFmt.equals("bullet") || numFmt.equals("none")) {
+                                listType = "bullet";
+                            } else {
+                                // decimal, lowerLetter, upperLetter, lowerRoman, upperRoman, etc.
+                                listType = "ordered";
+                            }
+                        }
+                    } catch (Exception e) {
+                        // If we can't determine the type, default to bullet
+                        listType = "bullet";
+                    }
+                }
+
+                docParagraph.setListType(listType);
+                docParagraph.setListLevel(listLevel);
+
                 paragraphs.add(docParagraph);
             }
         }
@@ -183,6 +222,10 @@ public class DocxService {
     public byte[] writeDocx(DocumentContent content) throws IOException {
         XWPFDocument document = new XWPFDocument();
 
+        // Pre-create numbering definitions for lists
+        BigInteger orderedNumId = null;
+        BigInteger bulletNumId = null;
+
         for (DocumentContent.Paragraph docParagraph : content.getParagraphs()) {
             XWPFParagraph paragraph = document.createParagraph();
 
@@ -197,6 +240,42 @@ public class DocxService {
             // Set indentation
             if (docParagraph.getIndentation() > 0) {
                 paragraph.setIndentationLeft(docParagraph.getIndentation() * 20); // Convert points to twips
+            }
+
+            // Set list formatting
+            if (docParagraph.getListType() != null && !docParagraph.getListType().isEmpty()) {
+                try {
+                    if (document.getNumbering() == null) {
+                        document.createNumbering();
+                    }
+
+                    BigInteger numId;
+                    if (docParagraph.getListType().equals("ordered")) {
+                        if (orderedNumId == null) {
+                            // Create ordered list numbering
+                            orderedNumId = document.getNumbering().addNum(
+                                document.getNumbering().addAbstractNum()
+                            );
+                        }
+                        numId = orderedNumId;
+                    } else {
+                        if (bulletNumId == null) {
+                            // Create bullet list numbering
+                            bulletNumId = document.getNumbering().addNum(
+                                document.getNumbering().addAbstractNum()
+                            );
+                        }
+                        numId = bulletNumId;
+                    }
+
+                    paragraph.setNumID(numId);
+                    paragraph.getCTP().getPPr().getNumPr().addNewIlvl().setVal(
+                        BigInteger.valueOf(docParagraph.getListLevel())
+                    );
+                } catch (Exception e) {
+                    // If numbering fails, just skip it
+                    System.err.println("Failed to set list formatting: " + e.getMessage());
+                }
             }
 
             // Add runs

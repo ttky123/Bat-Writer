@@ -19,6 +19,8 @@ public class DocumentContent {
         private List<Run> runs;
         private String alignment;
         private int indentation;
+        private String listType;  // "ordered", "bullet", or null
+        private int listLevel;    // 0, 1, 2, ... for nested lists
     }
 
     @Data

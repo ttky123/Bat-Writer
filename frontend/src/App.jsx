@@ -59,30 +59,37 @@ function App() {
     }
   }, []);
 
+  // Fix toolbar size dropdown labels on mount
+  useEffect(() => {
+    // Wait for ReactQuill to fully render
+    const timer = setTimeout(() => {
+      const sizeSelect = document.querySelector('.ql-toolbar select.ql-size');
+      if (sizeSelect) {
+        Array.from(sizeSelect.options).forEach(option => {
+          if (option.value) {
+            // Set the visible text to match the value (e.g., "26pt")
+            option.textContent = option.value;
+          } else {
+            // Empty value means "Normal" size (11pt)
+            option.textContent = 'Normal (11pt)';
+          }
+        });
+        console.log('✅ Toolbar size dropdown labels fixed');
+      } else {
+        console.log('⚠️ Toolbar select not found');
+      }
+    }, 500); // Longer timeout to ensure ReactQuill is rendered
+
+    return () => clearTimeout(timer);
+  }, []); // Run once on mount
+
   // Register clipboard matcher when Quill is ready
   useEffect(() => {
     if (quillRef.current) {
       const quill = quillRef.current.getEditor();
       addClipboardMatcher(quill);
-
-      // Fix toolbar size dropdown labels - Quill shows "Normal" because options have no text
-      setTimeout(() => {
-        const sizeSelect = document.querySelector('.ql-toolbar select.ql-size');
-        if (sizeSelect) {
-          Array.from(sizeSelect.options).forEach(option => {
-            if (option.value) {
-              // Set the visible text to match the value (e.g., "26pt")
-              option.textContent = option.value;
-            } else {
-              // Empty value means "Normal" size (11pt)
-              option.textContent = 'Normal (11pt)';
-            }
-          });
-          console.log('Toolbar size dropdown labels fixed');
-        }
-      }, 100);
     }
-  }, [quillRef.current]);
+  }, []);
 
   const startBackend = async () => {
     try {

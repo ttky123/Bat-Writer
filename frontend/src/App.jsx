@@ -64,6 +64,16 @@ function App() {
     if (quillRef.current) {
       const quill = quillRef.current.getEditor();
       addClipboardMatcher(quill);
+
+      // Debug: Log format changes when selection changes
+      quill.on('selection-change', (range, oldRange, source) => {
+        if (range) {
+          const format = quill.getFormat(range);
+          console.log('=== Selection changed ===');
+          console.log('Current format:', format);
+          console.log('Size value:', format.size);
+        }
+      });
     }
   }, [quillRef.current]);
 

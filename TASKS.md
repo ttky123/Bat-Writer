@@ -5,10 +5,10 @@
 - **Phase 1 (Core Architecture)**: ✅ 100% (11/11)
 - **Phase 2 (Basic Features)**: ✅ 100% (5/5)
 - **Phase 3 (Text Formatting)**: ✅ 100% (32/32)
-- **Phase 4 (Advanced Features)**: 🔄 13% (1/8) ⬆️
+- **Phase 4 (Advanced Features)**: 🔄 25% (2/8) ⬆️
 - **Phase 5 (Testing & Polish)**: ⏳ 0% (0/6)
 
-**총 진행도**: 90% (49/54) ⬆️
+**총 진행도**: 92% (50/54) ⬆️
 
 ---
 
@@ -124,13 +124,15 @@
 - [x] Table ↔ DOCX 완전한 변환 - IBodyElement 사용, 완전한 round-trip 지원
 - [ ] TODO: quill-better-table 모듈 통합 또는 custom blot 구현
 
-### 4.2 Images
-- [ ] 이미지 삽입 (파일에서)
-- [ ] 이미지 크기 조정
-- [ ] 이미지 정렬 (좌/중/우)
-- [ ] 이미지 래핑 (텍스트 감싸기)
-- [ ] 이미지 → DOCX 임베딩 (base64)
-- [ ] DOCX → 이미지 추출 및 표시
+### 4.2 Images ✅ (백엔드 완료)
+- [x] 이미지 삽입 - Quill 기본 지원 (data URL 형식)
+- [x] 이미지 크기 조정 - EMUs (914400 per inch) ↔ pixels 변환 지원
+- [ ] 이미지 정렬 (좌/중/우) - Quill 기본 기능 사용 가능
+- [ ] 이미지 래핑 (텍스트 감싸기) - POI 제약으로 미구현
+- [x] 이미지 → DOCX 임베딩 (base64) - XWPFRun.addPicture() 사용
+- [x] DOCX → 이미지 추출 및 표시 - XWPFPicture → base64 → data URL
+- [x] 지원 포맷: PNG, JPEG, GIF, BMP
+- [x] 이미지 차원 보존 (width, height in EMUs)
 
 ### 4.3 Links & References
 - [ ] 하이퍼링크 삽입
@@ -266,6 +268,8 @@
 - ✅ **Phase 3 완료** - 모든 기본 텍스트 포맷팅 기능 구현 완료
 - ✅ Tables 백엔드 완전 구현 (IBodyElement, nested paragraphs in cells, colspan/rowspan)
 - ✅ DocumentContent 모델 확장 (type field, Table/TableRow/TableCell 구조)
+- ✅ Images 완전 구현 (XWPFPicture, base64 encoding, EMUs dimension handling)
+- ✅ 이미지 포맷 지원 (PNG, JPEG, GIF, BMP) with dimension preservation
 
 ### Future Enhancements
 - [ ] ~~Delta → DocumentContent 직접 변환~~ → 완료!

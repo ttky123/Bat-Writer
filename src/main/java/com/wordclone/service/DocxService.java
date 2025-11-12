@@ -93,9 +93,57 @@ public class DocxService {
                 }
 
                 for (XWPFRun run : para.getRuns()) {
-                    String text = run.getText(0);
-                    if (text != null) {
-                        DocumentContent.Run docRun = new DocumentContent.Run();
+                    DocumentContent.Run docRun = new DocumentContent.Run();
+
+                    // Check for embedded images first
+                    List<XWPFPicture> pictures = run.getEmbeddedPictures();
+                    if (pictures != null && !pictures.isEmpty()) {
+                        // This run contains an image
+                        XWPFPicture picture = pictures.get(0); // Take first image
+                        XWPFPictureData pictureData = picture.getPictureData();
+
+                        try {
+                            // Encode image as base64
+                            byte[] imageBytes = pictureData.getData();
+                            String base64Image = java.util.Base64.getEncoder().encodeToString(imageBytes);
+
+                            docRun.setImage(true);
+                            docRun.setImageData(base64Image);
+                            docRun.setImageType(pictureData.suggestFileExtension());
+
+                            // Get image dimensions from picture
+                            // POI stores dimensions in EMUs (English Metric Units)
+                            // 1 EMU = 1/914400 inch, 1 inch = 914400 EMUs
+                            try {
+                                org.openxmlformats.schemas.drawingml.x2006.picture.CTPicture ctPicture = picture.getCTPicture();
+                                if (ctPicture != null && ctPicture.getSpPr() != null &&
+                                    ctPicture.getSpPr().getXfrm() != null &&
+                                    ctPicture.getSpPr().getXfrm().getExt() != null) {
+                                    long cx = ctPicture.getSpPr().getXfrm().getExt().getCx();
+                                    long cy = ctPicture.getSpPr().getXfrm().getExt().getCy();
+                                    docRun.setImageWidth((int) cx);
+                                    docRun.setImageHeight((int) cy);
+                                }
+                            } catch (Exception e) {
+                                // Couldn't get dimensions, use defaults
+                                docRun.setImageWidth(914400 * 2); // 2 inches default
+                                docRun.setImageHeight(914400 * 2);
+                            }
+
+                            docRun.setText(""); // No text for image runs
+                        } catch (Exception e) {
+                            // Failed to read image, skip this run
+                            System.err.println("Failed to read image: " + e.getMessage());
+                            continue;
+                        }
+                    } else {
+                        // Regular text run
+                        String text = run.getText(0);
+                        if (text == null) {
+                            continue; // Skip empty runs
+                        }
+
+                        docRun.setImage(false);
                         docRun.setText(text);
                         docRun.setBold(run.isBold());
                         docRun.setItalic(run.isItalic());
@@ -171,9 +219,10 @@ public class DocxService {
                         // Background color (highlight)
                         STHighlightColor.Enum highlight = run.getTextHighlightColor();
                         docRun.setBackgroundColor(highlight != null ? highlight.toString() : "");
-
-                        runs.add(docRun);
                     }
+
+                    // Add run (text or image) to the list
+                    runs.add(docRun);
                 }
 
                 // Paragraph properties
@@ -615,39 +664,88 @@ public class DocxService {
         if (docParagraph.getRuns() != null) {
             for (DocumentContent.Run docRun : docParagraph.getRuns()) {
                 XWPFRun run = paragraph.createRun();
-                run.setText(docRun.getText());
-                run.setBold(docRun.isBold());
-                run.setItalic(docRun.isItalic());
 
-                if (docRun.isUnderline()) {
-                    run.setUnderline(UnderlinePatterns.SINGLE);
-                }
-
-                if (docRun.isStrike()) {
-                    run.setStrikeThrough(true);
-                }
-
-                // Font settings
-                run.setFontFamily(docRun.getFontFamily());
-                run.setFontSize(docRun.getFontSize());
-
-                // Color
-                String color = docRun.getColor();
-                if (color != null && color.startsWith("#")) {
-                    color = color.substring(1);
-                }
-                if (color != null && !color.isEmpty()) {
-                    run.setColor(color);
-                }
-
-                // Background color
-                String bgColor = docRun.getBackgroundColor();
-                if (bgColor != null && !bgColor.isEmpty()) {
+                // Check if this is an image run
+                if (docRun.isImage() && docRun.getImageData() != null && !docRun.getImageData().isEmpty()) {
                     try {
-                        STHighlightColor.Enum highlightColor = STHighlightColor.Enum.forString(bgColor);
-                        run.setTextHighlightColor(highlightColor.toString());
+                        // Decode base64 image data
+                        byte[] imageBytes = java.util.Base64.getDecoder().decode(docRun.getImageData());
+
+                        // Determine picture type from file extension
+                        String imageType = docRun.getImageType();
+                        int pictureType = XWPFDocument.PICTURE_TYPE_PNG; // Default
+                        if (imageType != null) {
+                            imageType = imageType.toLowerCase();
+                            switch (imageType) {
+                                case "jpg":
+                                case "jpeg":
+                                    pictureType = XWPFDocument.PICTURE_TYPE_JPEG;
+                                    break;
+                                case "png":
+                                    pictureType = XWPFDocument.PICTURE_TYPE_PNG;
+                                    break;
+                                case "gif":
+                                    pictureType = XWPFDocument.PICTURE_TYPE_GIF;
+                                    break;
+                                case "bmp":
+                                    pictureType = XWPFDocument.PICTURE_TYPE_BMP;
+                                    break;
+                                default:
+                                    pictureType = XWPFDocument.PICTURE_TYPE_PNG;
+                            }
+                        }
+
+                        // Add picture to run
+                        // Convert EMUs to pixels for addPicture (approximate conversion)
+                        // 1 inch = 914400 EMUs, 1 inch = 96 pixels (screen DPI)
+                        int widthPixels = (int) (docRun.getImageWidth() * 96.0 / 914400.0);
+                        int heightPixels = (int) (docRun.getImageHeight() * 96.0 / 914400.0);
+
+                        java.io.ByteArrayInputStream bis = new java.io.ByteArrayInputStream(imageBytes);
+                        run.addPicture(bis, pictureType, "image." + imageType,
+                                      docRun.getImageWidth(), docRun.getImageHeight());
+                        bis.close();
                     } catch (Exception e) {
-                        // Invalid highlight color
+                        // Failed to add image, add error text instead
+                        run.setText("[Image: " + e.getMessage() + "]");
+                        System.err.println("Failed to write image: " + e.getMessage());
+                    }
+                } else {
+                    // Regular text run
+                    run.setText(docRun.getText());
+                    run.setBold(docRun.isBold());
+                    run.setItalic(docRun.isItalic());
+
+                    if (docRun.isUnderline()) {
+                        run.setUnderline(UnderlinePatterns.SINGLE);
+                    }
+
+                    if (docRun.isStrike()) {
+                        run.setStrikeThrough(true);
+                    }
+
+                    // Font settings
+                    run.setFontFamily(docRun.getFontFamily());
+                    run.setFontSize(docRun.getFontSize());
+
+                    // Color
+                    String color = docRun.getColor();
+                    if (color != null && color.startsWith("#")) {
+                        color = color.substring(1);
+                    }
+                    if (color != null && !color.isEmpty()) {
+                        run.setColor(color);
+                    }
+
+                    // Background color
+                    String bgColor = docRun.getBackgroundColor();
+                    if (bgColor != null && !bgColor.isEmpty()) {
+                        try {
+                            STHighlightColor.Enum highlightColor = STHighlightColor.Enum.forString(bgColor);
+                            run.setTextHighlightColor(highlightColor.toString());
+                        } catch (Exception e) {
+                            // Invalid highlight color
+                        }
                     }
                 }
             }
@@ -675,6 +773,11 @@ public class DocxService {
         run.setFontSize(11);
         run.setColor("#000000");
         run.setBackgroundColor("");
+        run.setImage(false);
+        run.setImageData(null);
+        run.setImageWidth(0);
+        run.setImageHeight(0);
+        run.setImageType(null);
 
         runs.add(run);
         paragraph.setRuns(runs);

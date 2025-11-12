@@ -67,5 +67,12 @@ public class DocumentContent {
         private int fontSize;
         private String color;
         private String backgroundColor;
+
+        // Image support
+        private boolean isImage;  // true if this run contains an image
+        private String imageData;  // base64 encoded image data
+        private int imageWidth;    // width in EMUs (English Metric Units)
+        private int imageHeight;   // height in EMUs
+        private String imageType;  // "png", "jpg", "jpeg", "gif", etc.
     }
 }

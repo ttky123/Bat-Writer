@@ -29,6 +29,20 @@ export function documentContentToDelta(docContent) {
 
     // Handle text paragraphs
     paragraph.runs.forEach(run => {
+      // Handle images
+      if (run.isImage && run.imageData) {
+        // Quill expects images in data URL format
+        const mimeType = run.imageType === 'jpg' || run.imageType === 'jpeg' ? 'image/jpeg' :
+                        run.imageType === 'png' ? 'image/png' :
+                        run.imageType === 'gif' ? 'image/gif' :
+                        run.imageType === 'bmp' ? 'image/bmp' : 'image/png';
+
+        const dataUrl = `data:${mimeType};base64,${run.imageData}`;
+        ops.push({ insert: { image: dataUrl } });
+        return;
+      }
+
+      // Handle text runs
       const attributes = {};
 
       // Add formatting attributes
@@ -183,6 +197,68 @@ function processNode(node, runs, inheritedStyles) {
     // Extract formatting from element
     const tagName = node.tagName.toUpperCase();
 
+    // Handle images
+    if (tagName === 'IMG') {
+      const src = node.getAttribute('src');
+      if (src && src.startsWith('data:')) {
+        // Parse data URL: data:image/png;base64,iVBOR...
+        const match = src.match(/^data:image\/(\w+);base64,(.+)$/);
+        if (match) {
+          const imageType = match[1]; // png, jpeg, gif, etc.
+          const imageData = match[2]; // base64 data
+
+          // Get image dimensions (EMUs)
+          // Default to 2 inches (914400 * 2 = 1828800 EMUs)
+          let imageWidth = 1828800;
+          let imageHeight = 1828800;
+
+          // Try to get dimensions from style or attributes
+          if (node.style.width) {
+            const widthPx = parseInt(node.style.width);
+            if (!isNaN(widthPx)) {
+              imageWidth = Math.round(widthPx * 914400 / 96); // pixels to EMUs
+            }
+          } else if (node.width) {
+            const widthPx = parseInt(node.width);
+            if (!isNaN(widthPx)) {
+              imageWidth = Math.round(widthPx * 914400 / 96);
+            }
+          }
+
+          if (node.style.height) {
+            const heightPx = parseInt(node.style.height);
+            if (!isNaN(heightPx)) {
+              imageHeight = Math.round(heightPx * 914400 / 96); // pixels to EMUs
+            }
+          } else if (node.height) {
+            const heightPx = parseInt(node.height);
+            if (!isNaN(heightPx)) {
+              imageHeight = Math.round(heightPx * 914400 / 96);
+            }
+          }
+
+          // Create image run
+          runs.push({
+            text: '',
+            bold: false,
+            italic: false,
+            underline: false,
+            strike: false,
+            fontFamily: 'Calibri',
+            fontSize: 11,
+            color: '#000000',
+            backgroundColor: '',
+            isImage: true,
+            imageData: imageData,
+            imageWidth: imageWidth,
+            imageHeight: imageHeight,
+            imageType: imageType
+          });
+        }
+      }
+      return; // Don't process children of IMG tags
+    }
+
     // Bold
     if (tagName === 'STRONG' || tagName === 'B') {
       currentStyles.bold = true;
@@ -259,7 +335,12 @@ function createRun(text, styles) {
     fontFamily: styles.fontFamily || 'Calibri',
     fontSize: styles.fontSize || 11,
     color: styles.color || '#000000',
-    backgroundColor: styles.backgroundColor || ''
+    backgroundColor: styles.backgroundColor || '',
+    isImage: false,
+    imageData: null,
+    imageWidth: 0,
+    imageHeight: 0,
+    imageType: null
   };
 }
 
@@ -273,7 +354,12 @@ function createEmptyRun() {
     fontFamily: 'Calibri',
     fontSize: 11,
     color: '#000000',
-    backgroundColor: ''
+    backgroundColor: '',
+    isImage: false,
+    imageData: null,
+    imageWidth: 0,
+    imageHeight: 0,
+    imageType: null
   };
 }
 

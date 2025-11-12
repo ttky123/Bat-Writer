@@ -21,62 +21,52 @@ public class DocxService {
         List<DocumentContent.Paragraph> paragraphs = new ArrayList<>();
 
         try (XWPFDocument document = new XWPFDocument(inputStream)) {
-            // Get document default font size by scanning first paragraph
-            int documentDefaultFontSize = 11; // Fallback default
-            boolean foundDefaultFontSize = false;
+            int documentDefaultFontSize = 11; // Document-wide fallback default
 
             for (XWPFParagraph para : document.getParagraphs()) {
                 List<DocumentContent.Run> runs = new ArrayList<>();
 
-                // Try to get font size from paragraph style or first run
+                // Try to get font size from THIS paragraph's style
                 int paragraphDefaultFontSize = documentDefaultFontSize;
 
-                // First, try to get from paragraph style
-                if (!foundDefaultFontSize) {
-                    try {
-                        String styleId = para.getStyle();
-                        if (styleId != null && document.getStyles() != null) {
-                            XWPFStyle style = document.getStyles().getStyle(styleId);
-                            if (style != null && style.getCTStyle() != null &&
-                                style.getCTStyle().getRPr() != null) {
-                                CTRPr rPr = style.getCTStyle().getRPr();
+                // Read font size from paragraph style (each paragraph may have different style)
+                try {
+                    String styleId = para.getStyle();
+                    if (styleId != null && document.getStyles() != null) {
+                        XWPFStyle style = document.getStyles().getStyle(styleId);
+                        if (style != null && style.getCTStyle() != null &&
+                            style.getCTStyle().getRPr() != null) {
+                            CTRPr rPr = style.getCTStyle().getRPr();
 
-                                // Try sz (normal font size)
-                                if (rPr.sizeOfSzArray() > 0) {
-                                    Object szObj = rPr.getSzArray(0).getVal();
-                                    if (szObj instanceof BigInteger) {
-                                        int styleFontSize = ((BigInteger) szObj).intValue() / 2;
-                                        paragraphDefaultFontSize = styleFontSize;
-                                        documentDefaultFontSize = styleFontSize;
-                                        foundDefaultFontSize = true;
-                                    }
+                            // Try sz (normal font size)
+                            if (rPr.sizeOfSzArray() > 0) {
+                                Object szObj = rPr.getSzArray(0).getVal();
+                                if (szObj instanceof BigInteger) {
+                                    int styleFontSize = ((BigInteger) szObj).intValue() / 2;
+                                    paragraphDefaultFontSize = styleFontSize;
                                 }
+                            }
 
-                                // Try szCs (complex script - for Asian languages)
-                                if (!foundDefaultFontSize && rPr.sizeOfSzCsArray() > 0) {
-                                    Object szCsObj = rPr.getSzCsArray(0).getVal();
-                                    if (szCsObj instanceof BigInteger) {
-                                        int styleFontSize = ((BigInteger) szCsObj).intValue() / 2;
-                                        paragraphDefaultFontSize = styleFontSize;
-                                        documentDefaultFontSize = styleFontSize;
-                                        foundDefaultFontSize = true;
-                                    }
+                            // Try szCs (complex script - for Asian languages) if sz not found
+                            if (paragraphDefaultFontSize == documentDefaultFontSize && rPr.sizeOfSzCsArray() > 0) {
+                                Object szCsObj = rPr.getSzCsArray(0).getVal();
+                                if (szCsObj instanceof BigInteger) {
+                                    int styleFontSize = ((BigInteger) szCsObj).intValue() / 2;
+                                    paragraphDefaultFontSize = styleFontSize;
                                 }
                             }
                         }
-                    } catch (Exception e) {
-                        // Ignore style reading errors
                     }
+                } catch (Exception e) {
+                    // Ignore style reading errors
                 }
 
-                // If not found in style, try first run
-                if (!foundDefaultFontSize) {
+                // If paragraph style didn't specify a font size, try to get from first run in this paragraph
+                if (paragraphDefaultFontSize == documentDefaultFontSize) {
                     for (XWPFRun scanRun : para.getRuns()) {
                         int scanFontSize = scanRun.getFontSize();
                         if (scanFontSize > 0) {
                             paragraphDefaultFontSize = scanFontSize;
-                            documentDefaultFontSize = scanFontSize;
-                            foundDefaultFontSize = true;
                             break;
                         }
                     }

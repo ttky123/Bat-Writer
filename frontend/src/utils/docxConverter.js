@@ -63,6 +63,12 @@ export function documentContentToDelta(docContent) {
       }
     }
 
+    // Add line spacing (Quill uses 'lineheight' custom attribute)
+    // Note: Quill doesn't have built-in line spacing, so we'll store it as a custom attribute
+    if (paragraph.lineSpacing && paragraph.lineSpacing !== 1.0) {
+      paraAttributes.lineheight = paragraph.lineSpacing.toString();
+    }
+
     if (Object.keys(paraAttributes).length > 0) {
       ops.push({ insert: '\n', attributes: paraAttributes });
     } else {
@@ -103,6 +109,9 @@ export function htmlToDocumentContent(html) {
       // Get list information
       const { listType, listLevel } = extractListInfo(element);
 
+      // Get line spacing
+      const lineSpacing = extractLineSpacing(element);
+
       // Process child nodes recursively
       processNode(element, runs, {});
 
@@ -115,7 +124,8 @@ export function htmlToDocumentContent(html) {
         alignment: alignment,
         indentation: indentation,
         listType: listType,
-        listLevel: listLevel
+        listLevel: listLevel,
+        lineSpacing: lineSpacing
       });
     });
   }
@@ -236,7 +246,8 @@ function createEmptyParagraph() {
     alignment: 'LEFT',
     indentation: 0,
     listType: null,
-    listLevel: 0
+    listLevel: 0,
+    lineSpacing: 1.0
   };
 }
 
@@ -303,6 +314,30 @@ function extractListInfo(element) {
   }
 
   return { listType, listLevel };
+}
+
+function extractLineSpacing(element) {
+  // Try to extract line spacing from inline styles or custom data attributes
+  // Default to 1.0 (single spacing)
+  let lineSpacing = 1.0;
+
+  if (element.style.lineHeight) {
+    const lineHeight = element.style.lineHeight;
+    // If it's a number or a number with no unit, treat it as a multiplier
+    if (!isNaN(lineHeight)) {
+      lineSpacing = parseFloat(lineHeight);
+    } else if (lineHeight.endsWith('em')) {
+      lineSpacing = parseFloat(lineHeight);
+    }
+    // For other units (px, pt), we'd need more complex conversion - skip for now
+  }
+
+  // Check for custom lineheight attribute (from Quill custom format)
+  if (element.getAttribute && element.getAttribute('data-lineheight')) {
+    lineSpacing = parseFloat(element.getAttribute('data-lineheight'));
+  }
+
+  return lineSpacing;
 }
 
 function parseFontSize(fontSize) {

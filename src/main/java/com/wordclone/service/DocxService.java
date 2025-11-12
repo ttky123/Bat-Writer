@@ -207,6 +207,22 @@ public class DocxService {
                 docParagraph.setListType(listType);
                 docParagraph.setListLevel(listLevel);
 
+                // Line spacing (convert from LINE units to multiplier)
+                // In DOCX, line spacing is stored as 240 units = 1.0 line spacing
+                // So: 240 = 1.0, 360 = 1.5, 480 = 2.0, etc.
+                double lineSpacing = 1.0; // Default single spacing
+                try {
+                    // Try to get line spacing from paragraph
+                    int spacingBetween = para.getSpacingBetween();
+                    if (spacingBetween > 0) {
+                        // Convert from 240-based units to multiplier (e.g., 240 -> 1.0, 360 -> 1.5)
+                        lineSpacing = spacingBetween / 240.0;
+                    }
+                } catch (Exception e) {
+                    // If line spacing is not set, use default 1.0
+                }
+                docParagraph.setLineSpacing(lineSpacing);
+
                 paragraphs.add(docParagraph);
             }
         }
@@ -276,6 +292,13 @@ public class DocxService {
                     // If numbering fails, just skip it
                     System.err.println("Failed to set list formatting: " + e.getMessage());
                 }
+            }
+
+            // Set line spacing
+            // Convert multiplier to 240-based units (1.0 -> 240, 1.5 -> 360, 2.0 -> 480)
+            if (docParagraph.getLineSpacing() > 0) {
+                int spacingValue = (int) (docParagraph.getLineSpacing() * 240);
+                paragraph.setSpacingBetween(spacingValue);
             }
 
             // Add runs
@@ -352,6 +375,9 @@ public class DocxService {
         paragraph.setRuns(runs);
         paragraph.setAlignment("LEFT");
         paragraph.setIndentation(0);
+        paragraph.setListType(null);
+        paragraph.setListLevel(0);
+        paragraph.setLineSpacing(1.0);
 
         paragraphs.add(paragraph);
         content.setParagraphs(paragraphs);

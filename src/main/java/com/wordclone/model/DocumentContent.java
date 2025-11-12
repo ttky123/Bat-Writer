@@ -21,6 +21,7 @@ public class DocumentContent {
         private int indentation;
         private String listType;  // "ordered", "bullet", or null
         private int listLevel;    // 0, 1, 2, ... for nested lists
+        private double lineSpacing;  // 1.0 (single), 1.5, 2.0 (double), etc.
     }
 
     @Data

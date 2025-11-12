@@ -141,6 +141,17 @@ function App() {
         const format = quill.getFormat(0, 10);
         console.log('Format at position 0-10:', format);
 
+        // Debug: Check actual HTML rendered
+        console.log('=== DEBUG: Actual HTML ===');
+        const editorElement = quill.root;
+        const firstParagraph = editorElement.querySelector('p');
+        if (firstParagraph) {
+          const firstSpan = firstParagraph.querySelector('span') || firstParagraph;
+          console.log('First element HTML:', firstSpan.outerHTML.substring(0, 200));
+          console.log('Computed font-size:', window.getComputedStyle(firstSpan).fontSize);
+          console.log('Computed font-family:', window.getComputedStyle(firstSpan).fontFamily);
+        }
+
         // Update word count
         const text = quill.getText();
         updateWordCount(text);

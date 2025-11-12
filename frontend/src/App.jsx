@@ -154,58 +154,13 @@ function App() {
       // Read file via Java backend
       const docContent = await docxService.readDocx(result.filePath);
 
-      // Debug: Check the original fontSize from backend
-      console.log('=== DEBUG: Document Content ===');
-      console.log('Total paragraphs:', docContent.paragraphs.length);
-
-      // Show font sizes of ALL runs in the document
-      const fontSizeSummary = {};
-      docContent.paragraphs.forEach((para, paraIdx) => {
-        para.runs.forEach((run, runIdx) => {
-          const size = run.fontSize || 'undefined';
-          if (!fontSizeSummary[size]) fontSizeSummary[size] = 0;
-          fontSizeSummary[size]++;
-        });
-      });
-      console.log('Font size distribution:', fontSizeSummary);
-
-      if (docContent.paragraphs && docContent.paragraphs[0] && docContent.paragraphs[0].runs && docContent.paragraphs[0].runs[0]) {
-        console.log('First run from backend:', docContent.paragraphs[0].runs[0]);
-      }
-
       // Convert DocumentContent directly to Quill Delta format
-      // This bypasses HTML parsing issues with inline font-size styles
       const delta = documentContentToDelta(docContent);
-
-      // Debug: Check the Delta format
-      console.log('=== DEBUG: Generated Delta ===');
-      console.log('Delta ops (first 3):', JSON.stringify(delta.ops.slice(0, 3), null, 2));
-      console.log('Total delta ops:', delta.ops.length);
 
       // Set contents using Delta format
       if (quillRef.current) {
         const quill = quillRef.current.getEditor();
         quill.setContents(delta);
-
-        // Debug: Check what Quill actually has after setContents
-        console.log('=== DEBUG: After setContents ===');
-        const contents = quill.getContents();
-        console.log('Quill contents (first 3 ops):', JSON.stringify(contents.ops.slice(0, 3), null, 2));
-
-        // Debug: Check the format at position 0
-        const format = quill.getFormat(0, 10);
-        console.log('Format at position 0-10:', format);
-
-        // Debug: Check actual HTML rendered
-        console.log('=== DEBUG: Actual HTML ===');
-        const editorElement = quill.root;
-        const firstParagraph = editorElement.querySelector('p');
-        if (firstParagraph) {
-          const firstSpan = firstParagraph.querySelector('span') || firstParagraph;
-          console.log('First element HTML:', firstSpan.outerHTML.substring(0, 200));
-          console.log('Computed font-size:', window.getComputedStyle(firstSpan).fontSize);
-          console.log('Computed font-family:', window.getComputedStyle(firstSpan).fontFamily);
-        }
 
         // Update word count
         const text = quill.getText();

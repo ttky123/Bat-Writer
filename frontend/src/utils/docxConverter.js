@@ -1,4 +1,71 @@
 /**
+ * Convert DocumentContent to Quill Delta format
+ * This bypasses HTML parsing issues with inline styles
+ */
+export function documentContentToDelta(docContent) {
+  const ops = [];
+
+  docContent.paragraphs.forEach((paragraph, paraIndex) => {
+    paragraph.runs.forEach(run => {
+      const attributes = {};
+
+      // Add formatting attributes
+      if (run.bold) attributes.bold = true;
+      if (run.italic) attributes.italic = true;
+      if (run.underline) attributes.underline = true;
+      if (run.strike) attributes.strike = true;
+
+      // Font family
+      if (run.fontFamily && run.fontFamily !== 'Calibri') {
+        attributes.font = run.fontFamily;
+      }
+
+      // Font size - convert pt to px (1pt = 4/3 px)
+      if (run.fontSize && run.fontSize !== 11) {
+        const px = Math.round(run.fontSize * 4 / 3);
+        attributes.size = `${px}px`;
+      }
+
+      // Text color
+      if (run.color && run.color !== '#000000') {
+        attributes.color = run.color;
+      }
+
+      // Background color
+      if (run.backgroundColor && run.backgroundColor !== '' && run.backgroundColor !== 'none') {
+        attributes.background = run.backgroundColor;
+      }
+
+      // Insert text with attributes
+      if (run.text) {
+        if (Object.keys(attributes).length > 0) {
+          ops.push({ insert: run.text, attributes });
+        } else {
+          ops.push({ insert: run.text });
+        }
+      }
+    });
+
+    // Add newline with paragraph formatting at the end of each paragraph
+    const paraAttributes = {};
+    if (paragraph.alignment && paragraph.alignment !== 'LEFT') {
+      paraAttributes.align = paragraph.alignment.toLowerCase();
+    }
+    if (paragraph.indentation && paragraph.indentation > 0) {
+      paraAttributes.indent = Math.floor(paragraph.indentation / 30);
+    }
+
+    if (Object.keys(paraAttributes).length > 0) {
+      ops.push({ insert: '\n', attributes: paraAttributes });
+    } else {
+      ops.push({ insert: '\n' });
+    }
+  });
+
+  return { ops };
+}
+
+/**
  * Enhanced HTML to DocumentContent converter
  * Extracts all formatting from Quill HTML including:
  * - Bold, Italic, Underline, Strike

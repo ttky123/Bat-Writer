@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import StatusBar from './components/StatusBar';
 import docxService from './services/docxService';
-import { htmlToDocumentContent, documentContentToHtml } from './utils/docxConverter';
+import { htmlToDocumentContent, documentContentToHtml, documentContentToDelta } from './utils/docxConverter';
 import { registerCustomFormats, fontSizes, addClipboardMatcher } from './utils/quillCustomFormats';
 
 // Register custom Quill formats before any components render
@@ -113,18 +113,27 @@ function App() {
       // Read file via Java backend
       const docContent = await docxService.readDocx(result.filePath);
 
-      // Convert to HTML
-      const html = documentContentToHtml(docContent);
+      // Convert DocumentContent directly to Quill Delta format
+      // This bypasses HTML parsing issues with inline font-size styles
+      const delta = documentContentToDelta(docContent);
 
-      // Use Quill's clipboard to properly parse the HTML with inline styles
+      // Set contents using Delta format
       if (quillRef.current) {
         const quill = quillRef.current.getEditor();
-        quill.clipboard.dangerouslyPasteHTML(html);
+        quill.setContents(delta);
       } else {
+        // Fallback to HTML for initial render
+        const html = documentContentToHtml(docContent);
         setEditorContent(html);
       }
 
-      updateWordCount(html);
+      // Update word count from plain text
+      if (quillRef.current) {
+        const quill = quillRef.current.getEditor();
+        const text = quill.getText();
+        updateWordCount(text);
+      }
+
       setStatus({ message: `Opened: ${result.fileName}`, type: 'success' });
 
     } catch (error) {

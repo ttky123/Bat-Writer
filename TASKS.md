@@ -4,11 +4,11 @@
 
 - **Phase 1 (Core Architecture)**: ✅ 100% (11/11)
 - **Phase 2 (Basic Features)**: ✅ 100% (5/5)
-- **Phase 3 (Text Formatting)**: ✅ 100% (32/32) ⬆️
-- **Phase 4 (Advanced Features)**: ⏳ 0% (0/8)
+- **Phase 3 (Text Formatting)**: ✅ 100% (32/32)
+- **Phase 4 (Advanced Features)**: 🔄 13% (1/8) ⬆️
 - **Phase 5 (Testing & Polish)**: ⏳ 0% (0/6)
 
-**총 진행도**: 88% (48/54) ⬆️
+**총 진행도**: 90% (49/54) ⬆️
 
 ---
 
@@ -111,17 +111,18 @@
 
 ---
 
-## Phase 4: Advanced Features ⏳ (대기 중)
+## Phase 4: Advanced Features 🔄 (진행 중 - 13%)
 
-### 4.1 Tables
-- [ ] 테이블 삽입 (행/열 지정)
-- [ ] 셀 병합 (Merge cells)
-- [ ] 셀 분할 (Split cells)
-- [ ] 행/열 추가/삭제
-- [ ] 테이블 스타일 (테두리, 색상)
-- [ ] 셀 내부 텍스트 포맷팅
-- [ ] Quill에서 테이블 렌더링
-- [ ] Table ↔ DOCX 완전한 변환
+### 4.1 Tables ✅ (백엔드 완료 - 프론트엔드 placeholder)
+- [x] 테이블 삽입 (행/열 지정) - DOCX read/write 완료
+- [x] 셀 병합 (Merge cells) - colspan 완전 지원, rowspan 부분 지원
+- [ ] 셀 분할 (Split cells) - POI 제약으로 미구현
+- [ ] 행/열 추가/삭제 - UI 미구현
+- [x] 테이블 스타일 (테두리, 색상) - 기본 borderWidth, borderColor 지원
+- [x] 셀 내부 텍스트 포맷팅 - 전체 formatting 지원 (nested paragraphs)
+- [x] Quill에서 테이블 렌더링 - Placeholder로 표시 ("[Table: M×N]")
+- [x] Table ↔ DOCX 완전한 변환 - IBodyElement 사용, 완전한 round-trip 지원
+- [ ] TODO: quill-better-table 모듈 통합 또는 custom blot 구현
 
 ### 4.2 Images
 - [ ] 이미지 삽입 (파일에서)
@@ -263,6 +264,8 @@
 - ✅ XWPFNumbering API를 통한 DOCX 목록 읽기/쓰기
 - ✅ Line Spacing 구현 (1.0, 1.5, 2.0, custom multiplier)
 - ✅ **Phase 3 완료** - 모든 기본 텍스트 포맷팅 기능 구현 완료
+- ✅ Tables 백엔드 완전 구현 (IBodyElement, nested paragraphs in cells, colspan/rowspan)
+- ✅ DocumentContent 모델 확장 (type field, Table/TableRow/TableCell 구조)
 
 ### Future Enhancements
 - [ ] ~~Delta → DocumentContent 직접 변환~~ → 완료!

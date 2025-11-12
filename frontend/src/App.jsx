@@ -113,25 +113,41 @@ function App() {
       // Read file via Java backend
       const docContent = await docxService.readDocx(result.filePath);
 
+      // Debug: Check the original fontSize from backend
+      console.log('=== DEBUG: Document Content ===');
+      if (docContent.paragraphs && docContent.paragraphs[0] && docContent.paragraphs[0].runs && docContent.paragraphs[0].runs[0]) {
+        console.log('First run from backend:', docContent.paragraphs[0].runs[0]);
+      }
+
       // Convert DocumentContent directly to Quill Delta format
       // This bypasses HTML parsing issues with inline font-size styles
       const delta = documentContentToDelta(docContent);
+
+      // Debug: Check the Delta format
+      console.log('=== DEBUG: Generated Delta ===');
+      console.log('Delta ops (first 3):', JSON.stringify(delta.ops.slice(0, 3), null, 2));
 
       // Set contents using Delta format
       if (quillRef.current) {
         const quill = quillRef.current.getEditor();
         quill.setContents(delta);
+
+        // Debug: Check what Quill actually has after setContents
+        console.log('=== DEBUG: After setContents ===');
+        const contents = quill.getContents();
+        console.log('Quill contents (first 3 ops):', JSON.stringify(contents.ops.slice(0, 3), null, 2));
+
+        // Debug: Check the format at position 0
+        const format = quill.getFormat(0, 10);
+        console.log('Format at position 0-10:', format);
+
+        // Update word count
+        const text = quill.getText();
+        updateWordCount(text);
       } else {
         // Fallback to HTML for initial render
         const html = documentContentToHtml(docContent);
         setEditorContent(html);
-      }
-
-      // Update word count from plain text
-      if (quillRef.current) {
-        const quill = quillRef.current.getEditor();
-        const text = quill.getText();
-        updateWordCount(text);
       }
 
       setStatus({ message: `Opened: ${result.fileName}`, type: 'success' });

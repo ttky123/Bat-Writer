@@ -65,23 +65,40 @@ function App() {
     const timer = setTimeout(() => {
       const sizeSelect = document.querySelector('.ql-toolbar select.ql-size');
       if (sizeSelect) {
+        // Fix the select options
         Array.from(sizeSelect.options).forEach(option => {
           if (option.value) {
-            // Set the visible text to match the value (e.g., "26pt")
             option.textContent = option.value;
           } else {
-            // Empty value means "Normal" size (11pt)
             option.textContent = 'Normal (11pt)';
           }
         });
-        console.log('✅ Toolbar size dropdown labels fixed');
+
+        // Fix the picker items (Quill's custom dropdown UI)
+        const sizePicker = sizeSelect.parentElement;
+        if (sizePicker) {
+          const pickerItems = sizePicker.querySelectorAll('.ql-picker-item');
+          pickerItems.forEach(item => {
+            const value = item.getAttribute('data-value');
+            if (value) {
+              item.textContent = value;
+              item.setAttribute('data-label', value);
+            } else {
+              item.textContent = 'Normal (11pt)';
+              item.setAttribute('data-label', 'Normal (11pt)');
+            }
+          });
+          console.log('✅ Toolbar size dropdown labels fixed (options + picker items)');
+        } else {
+          console.log('✅ Toolbar size dropdown labels fixed (options only)');
+        }
       } else {
         console.log('⚠️ Toolbar select not found');
       }
-    }, 500); // Longer timeout to ensure ReactQuill is rendered
+    }, 500);
 
     return () => clearTimeout(timer);
-  }, []); // Run once on mount
+  }, []);
 
   // Register clipboard matcher when Quill is ready
   useEffect(() => {

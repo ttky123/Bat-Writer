@@ -156,6 +156,19 @@ function App() {
 
       // Debug: Check the original fontSize from backend
       console.log('=== DEBUG: Document Content ===');
+      console.log('Total paragraphs:', docContent.paragraphs.length);
+
+      // Show font sizes of ALL runs in the document
+      const fontSizeSummary = {};
+      docContent.paragraphs.forEach((para, paraIdx) => {
+        para.runs.forEach((run, runIdx) => {
+          const size = run.fontSize || 'undefined';
+          if (!fontSizeSummary[size]) fontSizeSummary[size] = 0;
+          fontSizeSummary[size]++;
+        });
+      });
+      console.log('Font size distribution:', fontSizeSummary);
+
       if (docContent.paragraphs && docContent.paragraphs[0] && docContent.paragraphs[0].runs && docContent.paragraphs[0].runs[0]) {
         console.log('First run from backend:', docContent.paragraphs[0].runs[0]);
       }
@@ -167,6 +180,7 @@ function App() {
       // Debug: Check the Delta format
       console.log('=== DEBUG: Generated Delta ===');
       console.log('Delta ops (first 3):', JSON.stringify(delta.ops.slice(0, 3), null, 2));
+      console.log('Total delta ops:', delta.ops.length);
 
       // Set contents using Delta format
       if (quillRef.current) {

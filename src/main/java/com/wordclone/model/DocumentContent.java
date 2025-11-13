@@ -74,5 +74,8 @@ public class DocumentContent {
         private int imageWidth;    // width in EMUs (English Metric Units)
         private int imageHeight;   // height in EMUs
         private String imageType;  // "png", "jpg", "jpeg", "gif", etc.
+
+        // Hyperlink support
+        private String link;  // URL for hyperlink, null if not a link
     }
 }

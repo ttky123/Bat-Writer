@@ -72,6 +72,11 @@ export function documentContentToDelta(docContent) {
         attributes.background = run.backgroundColor;
       }
 
+      // Hyperlink
+      if (run.link && run.link !== '') {
+        attributes.link = run.link;
+      }
+
       // Insert text with attributes
       if (run.text) {
         if (Object.keys(attributes).length > 0) {
@@ -279,6 +284,14 @@ function processNode(node, runs, inheritedStyles) {
       currentStyles.strike = true;
     }
 
+    // Hyperlink
+    if (tagName === 'A') {
+      const href = node.getAttribute('href');
+      if (href) {
+        currentStyles.link = href;
+      }
+    }
+
     // Extract style attributes
     if (node.style) {
       // Font family
@@ -340,7 +353,8 @@ function createRun(text, styles) {
     imageData: null,
     imageWidth: 0,
     imageHeight: 0,
-    imageType: null
+    imageType: null,
+    link: styles.link || null
   };
 }
 
@@ -359,7 +373,8 @@ function createEmptyRun() {
     imageData: null,
     imageWidth: 0,
     imageHeight: 0,
-    imageType: null
+    imageType: null,
+    link: null
   };
 }
 

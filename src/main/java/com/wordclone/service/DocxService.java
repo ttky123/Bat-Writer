@@ -150,6 +150,38 @@ public class DocxService {
                         docRun.setUnderline(run.getUnderline() != UnderlinePatterns.NONE);
                         docRun.setStrike(run.isStrikeThrough());
 
+                        // Check for hyperlink
+                        String hyperlinkUrl = null;
+                        try {
+                            // Try to get hyperlink ID from run
+                            String hyperlinkId = run.getCTR().getRPr() != null &&
+                                               run.getCTR().getRPr().sizeOfHlinkClickArray() > 0 ?
+                                               run.getCTR().getRPr().getHlinkClickArray(0).getId() : null;
+
+                            if (hyperlinkId != null && document.getPackagePart().getRelationship(hyperlinkId) != null) {
+                                hyperlinkUrl = document.getPackagePart().getRelationship(hyperlinkId).getTargetURI().toString();
+                            }
+                        } catch (Exception e) {
+                            // Hyperlink not found or error, ignore
+                        }
+
+                        // Alternative: check if run's parent is a hyperlink field
+                        if (hyperlinkUrl == null) {
+                            try {
+                                // Check for hyperlink in paragraph
+                                for (org.apache.poi.xwpf.usermodel.XWPFHyperlink hyperlink : para.getHyperlinks()) {
+                                    if (hyperlink.getURL() != null) {
+                                        hyperlinkUrl = hyperlink.getURL();
+                                        break;
+                                    }
+                                }
+                            } catch (Exception e) {
+                                // No hyperlinks in paragraph
+                            }
+                        }
+
+                        docRun.setLink(hyperlinkUrl);
+
                         // Font settings
                         String fontFamily = run.getFontFamily();
                         docRun.setFontFamily(fontFamily != null ? fontFamily : "Calibri");
@@ -711,7 +743,57 @@ public class DocxService {
                         System.err.println("Failed to write image: " + e.getMessage());
                     }
                 } else {
-                    // Regular text run
+                    // Regular text run (with possible hyperlink)
+
+                    // Check if this is a hyperlink
+                    if (docRun.getLink() != null && !docRun.getLink().isEmpty()) {
+                        try {
+                            // Create hyperlink - POI's createHyperlinkRun is complex
+                            // We'll use a simpler approach: create a hyperlink using the paragraph
+                            String linkText = docRun.getText();
+                            String linkUrl = docRun.getLink();
+
+                            // Create hyperlink using XWPFHyperlinkRun
+                            String rId = paragraph.getDocument().getPackagePart()
+                                .addExternalRelationship(linkUrl,
+                                    org.apache.poi.openxml4j.opc.PackageRelationshipTypes.HYPERLINK).getId();
+
+                            // Set hyperlink through CTHyperlink
+                            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTHyperlink ctHyperlink =
+                                paragraph.getCTP().addNewHyperlink();
+                            ctHyperlink.setId(rId);
+
+                            // Create run within hyperlink
+                            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTR ctRun = ctHyperlink.addNewR();
+                            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTText ctText = ctRun.addNewT();
+                            ctText.setStringValue(linkText);
+
+                            // Apply text formatting to the hyperlink run
+                            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTRPr rPr = ctRun.addNewRPr();
+
+                            if (docRun.isBold()) {
+                                rPr.addNewB().setVal(true);
+                            }
+                            if (docRun.isItalic()) {
+                                rPr.addNewI().setVal(true);
+                            }
+                            if (docRun.isUnderline()) {
+                                rPr.addNewU().setVal(org.openxmlformats.schemas.wordprocessingml.x2006.main.STUnderline.SINGLE);
+                            }
+
+                            // Font settings
+                            rPr.addNewRFonts().setAscii(docRun.getFontFamily());
+                            rPr.addNewSz().setVal(BigInteger.valueOf(docRun.getFontSize() * 2));  // half-points
+
+                            // Skip creating regular run since we created hyperlink run
+                            continue;
+                        } catch (Exception e) {
+                            // Failed to create hyperlink, fall through to regular text
+                            System.err.println("Failed to create hyperlink: " + e.getMessage());
+                        }
+                    }
+
+                    // Regular text run (no hyperlink)
                     run.setText(docRun.getText());
                     run.setBold(docRun.isBold());
                     run.setItalic(docRun.isItalic());
@@ -778,6 +860,7 @@ public class DocxService {
         run.setImageWidth(0);
         run.setImageHeight(0);
         run.setImageType(null);
+        run.setLink(null);
 
         runs.add(run);
         paragraph.setRuns(runs);

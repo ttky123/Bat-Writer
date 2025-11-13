@@ -5,10 +5,10 @@
 - **Phase 1 (Core Architecture)**: ✅ 100% (11/11)
 - **Phase 2 (Basic Features)**: ✅ 100% (5/5)
 - **Phase 3 (Text Formatting)**: ✅ 100% (32/32)
-- **Phase 4 (Advanced Features)**: 🔄 25% (2/8) ⬆️
+- **Phase 4 (Advanced Features)**: 🔄 38% (3/8) ⬆️
 - **Phase 5 (Testing & Polish)**: ⏳ 0% (0/6)
 
-**총 진행도**: 92% (50/54) ⬆️
+**총 진행도**: 93% (51/54) ⬆️
 
 ---
 
@@ -134,12 +134,15 @@
 - [x] 지원 포맷: PNG, JPEG, GIF, BMP
 - [x] 이미지 차원 보존 (width, height in EMUs)
 
-### 4.3 Links & References
-- [ ] 하이퍼링크 삽입
-- [ ] 링크 편집/제거
-- [ ] 책갈피 (Bookmarks)
-- [ ] 각주 (Footnotes)
-- [ ] 미주 (Endnotes)
+### 4.3 Hyperlinks ✅ (백엔드 완료)
+- [x] 하이퍼링크 삽입 - Quill 기본 지원 (link attribute)
+- [x] 링크 읽기 - CTHyperlink, external relationships
+- [x] 링크 쓰기 - addExternalRelationship, CTHyperlink
+- [x] 하이퍼링크 텍스트 포맷팅 (bold, italic, font)
+- [ ] 링크 편집/제거 - Quill UI 사용 가능
+- [ ] 책갈피 (Bookmarks) - 미구현
+- [ ] 각주 (Footnotes) - 미구현
+- [ ] 미주 (Endnotes) - 미구현
 
 ### 4.4 Headers & Footers
 - [ ] 머리글 추가/편집
@@ -270,6 +273,7 @@
 - ✅ DocumentContent 모델 확장 (type field, Table/TableRow/TableCell 구조)
 - ✅ Images 완전 구현 (XWPFPicture, base64 encoding, EMUs dimension handling)
 - ✅ 이미지 포맷 지원 (PNG, JPEG, GIF, BMP) with dimension preservation
+- ✅ Hyperlinks 완전 구현 (CTHyperlink, external relationships, text formatting)
 
 ### Future Enhancements
 - [ ] ~~Delta → DocumentContent 직접 변환~~ → 완료!

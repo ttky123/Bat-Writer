@@ -150,35 +150,10 @@ public class DocxService {
                         docRun.setUnderline(run.getUnderline() != UnderlinePatterns.NONE);
                         docRun.setStrike(run.isStrikeThrough());
 
-                        // Check for hyperlink
+                        // Check for hyperlink - simplified (POI doesn't have easy hyperlink reading API)
+                        // For now, we'll skip hyperlink reading and only support writing
                         String hyperlinkUrl = null;
-                        try {
-                            // Try to get hyperlink ID from run
-                            String hyperlinkId = run.getCTR().getRPr() != null &&
-                                               run.getCTR().getRPr().sizeOfHlinkClickArray() > 0 ?
-                                               run.getCTR().getRPr().getHlinkClickArray(0).getId() : null;
-
-                            if (hyperlinkId != null && document.getPackagePart().getRelationship(hyperlinkId) != null) {
-                                hyperlinkUrl = document.getPackagePart().getRelationship(hyperlinkId).getTargetURI().toString();
-                            }
-                        } catch (Exception e) {
-                            // Hyperlink not found or error, ignore
-                        }
-
-                        // Alternative: check if run's parent is a hyperlink field
-                        if (hyperlinkUrl == null) {
-                            try {
-                                // Check for hyperlink in paragraph
-                                for (org.apache.poi.xwpf.usermodel.XWPFHyperlink hyperlink : para.getHyperlinks()) {
-                                    if (hyperlink.getURL() != null) {
-                                        hyperlinkUrl = hyperlink.getURL();
-                                        break;
-                                    }
-                                }
-                            } catch (Exception e) {
-                                // No hyperlinks in paragraph
-                            }
-                        }
+                        // TODO: Implement hyperlink reading using CTHyperlink parsing
 
                         docRun.setLink(hyperlinkUrl);
 
@@ -283,20 +258,30 @@ public class DocxService {
 
                     // Determine if it's ordered or bullet by checking numbering format
                     try {
-                        org.openxmlformats.schemas.wordprocessingml.x2006.main.CTNumLvl numLvl =
-                            document.getNumbering().getNum(numID).getCTNum().getAbstractNumId() != null ?
-                            document.getNumbering().getAbstractNum(
-                                document.getNumbering().getNum(numID).getCTNum().getAbstractNumId().getVal()
-                            ).getLvl(listLevel) : null;
+                        XWPFNum num = document.getNumbering().getNum(numID);
+                        if (num != null && num.getCTNum().getAbstractNumId() != null) {
+                            BigInteger abstractNumId = num.getCTNum().getAbstractNumId().getVal();
+                            XWPFAbstractNum abstractNum = document.getNumbering().getAbstractNum(abstractNumId);
 
-                        if (numLvl != null && numLvl.getNumFmt() != null) {
-                            String numFmt = numLvl.getNumFmt().getVal().toString();
-                            // If numFmt is "bullet" or contains bullet-related format, it's a bullet list
-                            if (numFmt.equals("bullet") || numFmt.equals("none")) {
-                                listType = "bullet";
-                            } else {
-                                // decimal, lowerLetter, upperLetter, lowerRoman, upperRoman, etc.
-                                listType = "ordered";
+                            if (abstractNum != null && abstractNum.getCTAbstractNum() != null) {
+                                org.openxmlformats.schemas.wordprocessingml.x2006.main.CTAbstractNum ctAbstractNum =
+                                    abstractNum.getCTAbstractNum();
+
+                                if (ctAbstractNum.getLvlArray() != null && listLevel < ctAbstractNum.getLvlArray().length) {
+                                    org.openxmlformats.schemas.wordprocessingml.x2006.main.CTNumLvl numLvl =
+                                        ctAbstractNum.getLvlArray(listLevel);
+
+                                    if (numLvl != null && numLvl.getNumFmt() != null) {
+                                        String numFmt = numLvl.getNumFmt().getVal().toString();
+                                        // If numFmt is "bullet" or contains bullet-related format, it's a bullet list
+                                        if (numFmt.equals("bullet") || numFmt.equals("none")) {
+                                            listType = "bullet";
+                                        } else {
+                                            // decimal, lowerLetter, upperLetter, lowerRoman, upperRoman, etc.
+                                            listType = "ordered";
+                                        }
+                                    }
+                                }
                             }
                         }
                     } catch (Exception e) {
@@ -505,17 +490,40 @@ public class DocxService {
                     if (docParagraph.getListType().equals("ordered")) {
                         if (orderedNumId == null) {
                             // Create ordered list numbering
-                            orderedNumId = document.getNumbering().addNum(
-                                document.getNumbering().addAbstractNum()
+                            XWPFAbstractNum abstractNum = new XWPFAbstractNum(
+                                org.openxmlformats.schemas.wordprocessingml.x2006.main.CTAbstractNum.Factory.newInstance()
                             );
+                            // Configure for decimal numbering (9 levels)
+                            for (int i = 0; i < 9; i++) {
+                                org.openxmlformats.schemas.wordprocessingml.x2006.main.CTLvl lvl =
+                                    abstractNum.getCTAbstractNum().addNewLvl();
+                                lvl.addNewNumFmt().setVal(
+                                    org.openxmlformats.schemas.wordprocessingml.x2006.main.STNumberFormat.DECIMAL
+                                );
+                                lvl.addNewLvlText().setVal("%" + (i + 1) + ".");
+                                lvl.addNewStart().setVal(BigInteger.ONE);
+                            }
+                            BigInteger abstractNumId = document.getNumbering().addAbstractNum(abstractNum);
+                            orderedNumId = document.getNumbering().addNum(abstractNumId);
                         }
                         numId = orderedNumId;
                     } else {
                         if (bulletNumId == null) {
                             // Create bullet list numbering
-                            bulletNumId = document.getNumbering().addNum(
-                                document.getNumbering().addAbstractNum()
+                            XWPFAbstractNum abstractNum = new XWPFAbstractNum(
+                                org.openxmlformats.schemas.wordprocessingml.x2006.main.CTAbstractNum.Factory.newInstance()
                             );
+                            // Configure for bullets (9 levels)
+                            for (int i = 0; i < 9; i++) {
+                                org.openxmlformats.schemas.wordprocessingml.x2006.main.CTLvl lvl =
+                                    abstractNum.getCTAbstractNum().addNewLvl();
+                                lvl.addNewNumFmt().setVal(
+                                    org.openxmlformats.schemas.wordprocessingml.x2006.main.STNumberFormat.BULLET
+                                );
+                                lvl.addNewLvlText().setVal("•");
+                            }
+                            BigInteger abstractNumId = document.getNumbering().addAbstractNum(abstractNum);
+                            bulletNumId = document.getNumbering().addNum(abstractNumId);
                         }
                         numId = bulletNumId;
                     }
@@ -754,9 +762,10 @@ public class DocxService {
                             String linkUrl = docRun.getLink();
 
                             // Create hyperlink using XWPFHyperlinkRun
+                            // Use the standard hyperlink relationship type
                             String rId = paragraph.getDocument().getPackagePart()
                                 .addExternalRelationship(linkUrl,
-                                    org.apache.poi.openxml4j.opc.PackageRelationshipTypes.HYPERLINK).getId();
+                                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink").getId();
 
                             // Set hyperlink through CTHyperlink
                             org.openxmlformats.schemas.wordprocessingml.x2006.main.CTHyperlink ctHyperlink =

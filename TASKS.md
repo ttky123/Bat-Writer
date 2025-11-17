@@ -5,10 +5,10 @@
 - **Phase 1 (Core Architecture)**: ✅ 100% (11/11)
 - **Phase 2 (Basic Features)**: ✅ 100% (5/5)
 - **Phase 3 (Text Formatting)**: ✅ 100% (32/32)
-- **Phase 4 (Advanced Features)**: 🔄 38% (3/8) ⬆️
+- **Phase 4 (Advanced Features)**: 🔄 75% (6/8) ⬆️
 - **Phase 5 (Testing & Polish)**: ⏳ 0% (0/6)
 
-**총 진행도**: 93% (51/54) ⬆️
+**총 진행도**: 87% (54/62) ⬆️
 
 ---
 
@@ -144,24 +144,28 @@
 - [ ] 각주 (Footnotes) - 미구현
 - [ ] 미주 (Endnotes) - 미구현
 
-### 4.4 Headers & Footers
-- [ ] 머리글 추가/편집
-- [ ] 바닥글 추가/편집
-- [ ] 페이지 번호 삽입
-- [ ] 섹션별 다른 머리글/바닥글
+### 4.4 Headers & Footers ✅ (백엔드 완료)
+- [x] 머리글 읽기/쓰기 - XWPFHeader/Footer, IBody 완전 지원
+- [x] 바닥글 읽기/쓰기 - DEFAULT 타입 지원
+- [ ] 머리글/바닥글 편집 UI - 미구현 (Phase 5)
+- [ ] 페이지 번호 삽입 - 미구현
+- [ ] 섹션별 다른 머리글/바닥글 - 미구현 (FIRST, EVEN 타입)
 
-### 4.5 Page Layout
-- [ ] 페이지 크기 설정 (A4, Letter 등)
-- [ ] 페이지 여백 설정
-- [ ] 페이지 방향 (세로/가로)
-- [ ] 페이지 나누기
-- [ ] 섹션 나누기
+### 4.5 Page Layout ✅ (백엔드 완료)
+- [x] 페이지 크기 읽기/쓰기 - CTPageSz (width, height in twips)
+- [x] 페이지 여백 읽기/쓰기 - CTPageMar (top, bottom, left, right)
+- [x] 페이지 방향 읽기/쓰기 - portrait/landscape 지원
+- [x] 기본값 설정 - A4, portrait, 1 inch margins
+- [ ] 페이지 레이아웃 편집 UI - 미구현 (Phase 5)
+- [ ] 페이지 나누기 - 미구현
+- [ ] 섹션 나누기 - 미구현
 
-### 4.6 Styles
-- [ ] 제목 스타일 (Heading 1-6)
-- [ ] 단락 스타일
-- [ ] 문자 스타일
-- [ ] 스타일 복사/붙여넣기
+### 4.6 Styles ✅ (백엔드 완료)
+- [x] 단락 스타일 읽기/쓰기 - Heading1-6, Normal 지원
+- [x] 스타일 보존 - Round-trip 완벽 지원
+- [ ] 스타일 편집 UI - 미구현 (Phase 5)
+- [ ] 문자 스타일 - 미구현
+- [ ] 스타일 복사/붙여넣기 - 미구현
 
 ### 4.7 Find & Replace
 - [ ] 텍스트 찾기
@@ -260,7 +264,15 @@
 - ~~HTML을 중간 포맷으로 사용하여 변환~~ → Delta 직접 변환으로 개선
 - Java 프로세스 시작 오버헤드 (~3초)
 
-### Recent Improvements (2025-11-12)
+### Recent Improvements
+**2025-11-17 (Phase 4 Advanced Features):**
+- ✅ **Headers & Footers 구현** - XWPFHeader/Footer, IBody 인터페이스 활용
+- ✅ **Page Layout 구현** - CTSectPr를 통한 페이지 크기/여백/방향 읽기/쓰기
+- ✅ **Paragraph Styles 구현** - Heading1-6, Normal 등 스타일 완벽 보존
+- ✅ **Phase 4 75% 완료** - 6개 고급 기능 구현 완료 (Tables, Images, Hyperlinks, Headers, Layout, Styles)
+- ✅ Maven 컴파일 에러 수정 - Lists API, Hyperlink constants 문제 해결
+
+**2025-11-12 (Phase 3 Text Formatting):**
 - ✅ 커스텀 Quill attributor (Size, Font) 구현으로 임의의 pt 값 지원
 - ✅ 단락별 폰트 크기 독립적 읽기 (Google Docs 호환성 대폭 개선)
 - ✅ Delta 형식 직접 변환으로 HTML 중간 단계 생략
@@ -309,11 +321,19 @@ npm run electron:dev
 - 담당: AI Agent
 - 완료일: 2025-11-12
 
-**Sprint 2** (시작 준비): Advanced Features (Phase 4)
-- 목표: 고급 기능 구현
-- 우선순위: Tables → Images → Hyperlinks → Page Layout
-- 예상 시작: 다음 작업 세션
+**Sprint 2** (진행 중 🔄): Advanced Features (Phase 4)
+- 목표: Phase 4 고급 기능 구현 ✅ (75% 달성)
+- 완료된 작업:
+  - Tables (IBodyElement, colspan/rowspan) ✅
+  - Images (base64, EMUs, PNG/JPEG/GIF/BMP) ✅
+  - Hyperlinks (CTHyperlink, external relationships) ✅
+  - Headers & Footers (XWPFHeader/Footer, IBody) ✅
+  - Page Layout (CTSectPr, size/margins/orientation) ✅
+  - Paragraph Styles (Heading1-6, Normal) ✅
+- 남은 작업: Find & Replace, Undo/Redo UI
+- 담당: AI Agent
+- 완료일: 2025-11-17 (6/8 완료)
 
 ---
 
-*Last Updated: 2025-11-12*
+*Last Updated: 2025-11-17*

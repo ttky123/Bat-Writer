@@ -406,7 +406,8 @@ public class DocxService {
                 double lineSpacing = 1.0; // Default single spacing
                 try {
                     // Try to get line spacing from paragraph
-                    int spacingBetween = para.getSpacingBetween();
+                    // getSpacingBetween() returns int in some POI versions, double in others
+                    double spacingBetween = (double) para.getSpacingBetween();
                     if (spacingBetween > 0) {
                         // Convert from 240-based units to multiplier (e.g., 240 -> 1.0, 360 -> 1.5)
                         lineSpacing = spacingBetween / 240.0;
@@ -706,7 +707,12 @@ public class DocxService {
         // Write header
         if (content.getHeader() != null && !content.getHeader().isEmpty()) {
             try {
-                XWPFHeader xwpfHeader = document.createHeader(XWPFHeaderFooterPolicy.DEFAULT);
+                // Create header/footer policy if it doesn't exist
+                XWPFHeaderFooterPolicy policy = document.getHeaderFooterPolicy();
+                if (policy == null) {
+                    policy = document.createHeaderFooterPolicy();
+                }
+                XWPFHeader xwpfHeader = policy.createHeader(XWPFHeaderFooterPolicy.DEFAULT);
                 writeHeaderFooterContent(xwpfHeader, content.getHeader(), document);
             } catch (Exception e) {
                 System.err.println("Failed to write header: " + e.getMessage());
@@ -716,7 +722,12 @@ public class DocxService {
         // Write footer
         if (content.getFooter() != null && !content.getFooter().isEmpty()) {
             try {
-                XWPFFooter xwpfFooter = document.createFooter(XWPFHeaderFooterPolicy.DEFAULT);
+                // Create header/footer policy if it doesn't exist
+                XWPFHeaderFooterPolicy policy = document.getHeaderFooterPolicy();
+                if (policy == null) {
+                    policy = document.createHeaderFooterPolicy();
+                }
+                XWPFFooter xwpfFooter = policy.createFooter(XWPFHeaderFooterPolicy.DEFAULT);
                 writeHeaderFooterContent(xwpfFooter, content.getFooter(), document);
             } catch (Exception e) {
                 System.err.println("Failed to write footer: " + e.getMessage());

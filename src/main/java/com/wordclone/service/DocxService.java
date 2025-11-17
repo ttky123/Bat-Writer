@@ -64,13 +64,86 @@ public class DocxService {
                     }
                 }
             }
+
+            // Read page layout settings
+            DocumentContent.PageLayout pageLayout = readPageLayout(document);
         }
 
         DocumentContent content = new DocumentContent();
         content.setParagraphs(paragraphs);
         content.setHeader(header);
         content.setFooter(footer);
+        content.setPageLayout(pageLayout);
         return content;
+    }
+
+    /**
+     * Read page layout settings (size, margins, orientation)
+     */
+    private DocumentContent.PageLayout readPageLayout(XWPFDocument document) {
+        DocumentContent.PageLayout pageLayout = new DocumentContent.PageLayout();
+
+        // Default values (A4, portrait, 1 inch margins)
+        int pageWidth = 11906;   // A4 width in twips (8.27 inches * 1440 twips/inch)
+        int pageHeight = 16838;  // A4 height in twips (11.69 inches * 1440 twips/inch)
+        int marginTop = 1440;    // 1 inch in twips
+        int marginBottom = 1440;
+        int marginLeft = 1440;
+        int marginRight = 1440;
+        String orientation = "portrait";
+
+        try {
+            // Get section properties from document
+            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTDocument1 ctDocument = document.getDocument();
+            if (ctDocument != null && ctDocument.getBody() != null && ctDocument.getBody().getSectPr() != null) {
+                org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr sectPr = ctDocument.getBody().getSectPr();
+
+                // Read page size
+                if (sectPr.getPgSz() != null) {
+                    org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageSz pgSz = sectPr.getPgSz();
+                    if (pgSz.getW() != null) {
+                        pageWidth = pgSz.getW().intValue();
+                    }
+                    if (pgSz.getH() != null) {
+                        pageHeight = pgSz.getH().intValue();
+                    }
+                    // Check orientation
+                    if (pgSz.getOrient() != null) {
+                        orientation = pgSz.getOrient().toString().toLowerCase();
+                    }
+                }
+
+                // Read margins
+                if (sectPr.getPgMar() != null) {
+                    org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageMar pgMar = sectPr.getPgMar();
+                    if (pgMar.getTop() != null) {
+                        marginTop = pgMar.getTop().intValue();
+                    }
+                    if (pgMar.getBottom() != null) {
+                        marginBottom = pgMar.getBottom().intValue();
+                    }
+                    if (pgMar.getLeft() != null) {
+                        marginLeft = pgMar.getLeft().intValue();
+                    }
+                    if (pgMar.getRight() != null) {
+                        marginRight = pgMar.getRight().intValue();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            // Use defaults if reading fails
+            System.err.println("Failed to read page layout: " + e.getMessage());
+        }
+
+        pageLayout.setPageWidth(pageWidth);
+        pageLayout.setPageHeight(pageHeight);
+        pageLayout.setMarginTop(marginTop);
+        pageLayout.setMarginBottom(marginBottom);
+        pageLayout.setMarginLeft(marginLeft);
+        pageLayout.setMarginRight(marginRight);
+        pageLayout.setOrientation(orientation);
+
+        return pageLayout;
     }
 
     /**
@@ -639,6 +712,15 @@ public class DocxService {
             }
         }
 
+        // Write page layout settings
+        if (content.getPageLayout() != null) {
+            try {
+                writePageLayout(document, content.getPageLayout());
+            } catch (Exception e) {
+                System.err.println("Failed to write page layout: " + e.getMessage());
+            }
+        }
+
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         document.write(outputStream);
         document.close();
@@ -951,6 +1033,50 @@ public class DocxService {
     }
 
     /**
+     * Write page layout settings (size, margins, orientation)
+     */
+    private void writePageLayout(XWPFDocument document, DocumentContent.PageLayout pageLayout) {
+        try {
+            // Get or create section properties
+            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTDocument1 ctDocument = document.getDocument();
+            if (ctDocument == null || ctDocument.getBody() == null) {
+                return;
+            }
+
+            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBody body = ctDocument.getBody();
+            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr sectPr = body.isSetSectPr() ?
+                body.getSectPr() : body.addNewSectPr();
+
+            // Set page size
+            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageSz pgSz = sectPr.isSetPgSz() ?
+                sectPr.getPgSz() : sectPr.addNewPgSz();
+            pgSz.setW(BigInteger.valueOf(pageLayout.getPageWidth()));
+            pgSz.setH(BigInteger.valueOf(pageLayout.getPageHeight()));
+
+            // Set orientation
+            if ("landscape".equalsIgnoreCase(pageLayout.getOrientation())) {
+                pgSz.setOrient(org.openxmlformats.schemas.wordprocessingml.x2006.main.STPageOrientation.LANDSCAPE);
+            } else {
+                pgSz.setOrient(org.openxmlformats.schemas.wordprocessingml.x2006.main.STPageOrientation.PORTRAIT);
+            }
+
+            // Set margins
+            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageMar pgMar = sectPr.isSetPgMar() ?
+                sectPr.getPgMar() : sectPr.addNewPgMar();
+            pgMar.setTop(BigInteger.valueOf(pageLayout.getMarginTop()));
+            pgMar.setBottom(BigInteger.valueOf(pageLayout.getMarginBottom()));
+            pgMar.setLeft(BigInteger.valueOf(pageLayout.getMarginLeft()));
+            pgMar.setRight(BigInteger.valueOf(pageLayout.getMarginRight()));
+
+            // Set header and footer margins (reasonable defaults)
+            pgMar.setHeader(BigInteger.valueOf(720));  // 0.5 inch
+            pgMar.setFooter(BigInteger.valueOf(720));  // 0.5 inch
+        } catch (Exception e) {
+            System.err.println("Failed to write page layout: " + e.getMessage());
+        }
+    }
+
+    /**
      * Create a blank document
      */
     public DocumentContent createBlankDocument() {
@@ -992,6 +1118,17 @@ public class DocxService {
         content.setParagraphs(paragraphs);
         content.setHeader(null);
         content.setFooter(null);
+
+        // Set default page layout (A4, portrait, 1 inch margins)
+        DocumentContent.PageLayout pageLayout = new DocumentContent.PageLayout();
+        pageLayout.setPageWidth(11906);   // A4 width (8.27 inches)
+        pageLayout.setPageHeight(16838);  // A4 height (11.69 inches)
+        pageLayout.setMarginTop(1440);    // 1 inch
+        pageLayout.setMarginBottom(1440);
+        pageLayout.setMarginLeft(1440);
+        pageLayout.setMarginRight(1440);
+        pageLayout.setOrientation("portrait");
+        content.setPageLayout(pageLayout);
 
         return content;
     }

@@ -207,7 +207,8 @@ export function htmlToDocumentContent(html) {
   return {
     paragraphs,
     header: null,  // Header/footer editing not yet implemented in UI
-    footer: null
+    footer: null,
+    pageLayout: null  // Page layout will be preserved from original document
   };
 }
 

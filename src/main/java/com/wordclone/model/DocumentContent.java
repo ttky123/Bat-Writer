@@ -13,6 +13,7 @@ public class DocumentContent {
     private List<Paragraph> paragraphs;
     private List<Paragraph> header;  // Header content (paragraphs)
     private List<Paragraph> footer;  // Footer content (paragraphs)
+    private PageLayout pageLayout;  // Page size, margins, orientation
 
     @Data
     @NoArgsConstructor
@@ -79,5 +80,18 @@ public class DocumentContent {
 
         // Hyperlink support
         private String link;  // URL for hyperlink, null if not a link
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PageLayout {
+        private int pageWidth;      // in twips (20 twips = 1 pt, 1440 twips = 1 inch)
+        private int pageHeight;     // in twips
+        private int marginTop;      // in twips
+        private int marginBottom;   // in twips
+        private int marginLeft;     // in twips
+        private int marginRight;    // in twips
+        private String orientation; // "portrait" or "landscape"
     }
 }

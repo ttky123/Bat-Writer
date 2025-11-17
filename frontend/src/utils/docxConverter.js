@@ -5,6 +5,15 @@
 export function documentContentToDelta(docContent) {
   const ops = [];
 
+  // Display header placeholder if present
+  if (docContent.header && docContent.header.length > 0) {
+    ops.push({
+      insert: '[Header]',
+      attributes: { bold: true, color: '#0066cc', background: '#e6f2ff' }
+    });
+    ops.push({ insert: '\n' });
+  }
+
   docContent.paragraphs.forEach((paragraph, paraIndex) => {
     // Handle tables
     if (paragraph.type === 'table' && paragraph.table) {
@@ -117,6 +126,15 @@ export function documentContentToDelta(docContent) {
     }
   });
 
+  // Display footer placeholder if present
+  if (docContent.footer && docContent.footer.length > 0) {
+    ops.push({
+      insert: '[Footer]',
+      attributes: { bold: true, color: '#0066cc', background: '#e6f2ff' }
+    });
+    ops.push({ insert: '\n' });
+  }
+
   return { ops };
 }
 
@@ -186,7 +204,11 @@ export function htmlToDocumentContent(html) {
     });
   }
 
-  return { paragraphs };
+  return {
+    paragraphs,
+    header: null,  // Header/footer editing not yet implemented in UI
+    footer: null
+  };
 }
 
 function processNode(node, runs, inheritedStyles) {

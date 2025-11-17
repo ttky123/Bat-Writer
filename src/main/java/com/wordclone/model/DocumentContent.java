@@ -11,6 +11,8 @@ import java.util.List;
 @AllArgsConstructor
 public class DocumentContent {
     private List<Paragraph> paragraphs;
+    private List<Paragraph> header;  // Header content (paragraphs)
+    private List<Paragraph> footer;  // Footer content (paragraphs)
 
     @Data
     @NoArgsConstructor

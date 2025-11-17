@@ -4,6 +4,7 @@ import com.wordclone.model.DocumentContent;
 import org.apache.poi.xwpf.usermodel.*;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTRPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STHighlightColor;
+import org.apache.poi.xwpf.usermodel.IBody;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -19,6 +20,8 @@ public class DocxService {
      */
     public DocumentContent readDocx(InputStream inputStream) throws IOException {
         List<DocumentContent.Paragraph> paragraphs = new ArrayList<>();
+        List<DocumentContent.Paragraph> header = new ArrayList<>();
+        List<DocumentContent.Paragraph> footer = new ArrayList<>();
 
         try (XWPFDocument document = new XWPFDocument(inputStream)) {
             int documentDefaultFontSize = 11; // Document-wide fallback default
@@ -33,10 +36,40 @@ public class DocxService {
                     paragraphs.add(readTable(table, document, documentDefaultFontSize));
                 }
             }
+
+            // Read headers (default header)
+            List<XWPFHeader> headers = document.getHeaderList();
+            if (!headers.isEmpty()) {
+                // Use the first header (DEFAULT header)
+                XWPFHeader xwpfHeader = headers.get(0);
+                for (IBodyElement element : xwpfHeader.getBodyElements()) {
+                    if (element instanceof XWPFParagraph) {
+                        header.add(readParagraph((XWPFParagraph) element, document, documentDefaultFontSize));
+                    } else if (element instanceof XWPFTable) {
+                        header.add(readTable((XWPFTable) element, document, documentDefaultFontSize));
+                    }
+                }
+            }
+
+            // Read footers (default footer)
+            List<XWPFFooter> footers = document.getFooterList();
+            if (!footers.isEmpty()) {
+                // Use the first footer (DEFAULT footer)
+                XWPFFooter xwpfFooter = footers.get(0);
+                for (IBodyElement element : xwpfFooter.getBodyElements()) {
+                    if (element instanceof XWPFParagraph) {
+                        footer.add(readParagraph((XWPFParagraph) element, document, documentDefaultFontSize));
+                    } else if (element instanceof XWPFTable) {
+                        footer.add(readTable((XWPFTable) element, document, documentDefaultFontSize));
+                    }
+                }
+            }
         }
 
         DocumentContent content = new DocumentContent();
         content.setParagraphs(paragraphs);
+        content.setHeader(header);
+        content.setFooter(footer);
         return content;
     }
 
@@ -586,6 +619,26 @@ public class DocxService {
             }
         }
 
+        // Write header
+        if (content.getHeader() != null && !content.getHeader().isEmpty()) {
+            try {
+                XWPFHeader xwpfHeader = document.createHeader(org.apache.poi.xwpf.usermodel.HeaderFooterType.DEFAULT);
+                writeHeaderFooterContent(xwpfHeader, content.getHeader(), document);
+            } catch (Exception e) {
+                System.err.println("Failed to write header: " + e.getMessage());
+            }
+        }
+
+        // Write footer
+        if (content.getFooter() != null && !content.getFooter().isEmpty()) {
+            try {
+                XWPFFooter xwpfFooter = document.createFooter(org.apache.poi.xwpf.usermodel.HeaderFooterType.DEFAULT);
+                writeHeaderFooterContent(xwpfFooter, content.getFooter(), document);
+            } catch (Exception e) {
+                System.err.println("Failed to write footer: " + e.getMessage());
+            }
+        }
+
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         document.write(outputStream);
         document.close();
@@ -844,6 +897,60 @@ public class DocxService {
     }
 
     /**
+     * Write header or footer content (paragraphs and tables)
+     */
+    private void writeHeaderFooterContent(IBody headerFooter, List<DocumentContent.Paragraph> paragraphs, XWPFDocument document) {
+        if (paragraphs == null || paragraphs.isEmpty()) {
+            return;
+        }
+
+        for (DocumentContent.Paragraph docParagraph : paragraphs) {
+            // Check if this is a table or a text paragraph
+            if ("table".equals(docParagraph.getType()) && docParagraph.getTable() != null) {
+                // Write table to header/footer
+                // Note: XWPFHeaderFooter implements IBody which supports createTable()
+                DocumentContent.Table table = docParagraph.getTable();
+                if (table.getRows() != null && !table.getRows().isEmpty()) {
+                    int numRows = table.getRows().size();
+                    int numCols = table.getRows().get(0).getCells().size();
+                    XWPFTable xwpfTable = headerFooter.createTable(numRows, numCols);
+
+                    // Process table rows (simplified version)
+                    for (int rowIdx = 0; rowIdx < table.getRows().size(); rowIdx++) {
+                        DocumentContent.TableRow docRow = table.getRows().get(rowIdx);
+                        XWPFTableRow xwpfRow = xwpfTable.getRow(rowIdx);
+
+                        for (int colIdx = 0; colIdx < docRow.getCells().size() && colIdx < xwpfRow.getTableCells().size(); colIdx++) {
+                            DocumentContent.TableCell docCell = docRow.getCells().get(colIdx);
+                            XWPFTableCell xwpfCell = xwpfRow.getCell(colIdx);
+
+                            // Clear existing paragraphs
+                            while (xwpfCell.getParagraphs().size() > 0) {
+                                xwpfCell.removeParagraph(0);
+                            }
+
+                            // Add cell content
+                            if (docCell.getParagraphs() != null && !docCell.getParagraphs().isEmpty()) {
+                                for (DocumentContent.Paragraph docPara : docCell.getParagraphs()) {
+                                    XWPFParagraph cellPara = xwpfCell.addParagraph();
+                                    writeParagraphContent(cellPara, docPara);
+                                }
+                            } else {
+                                xwpfCell.addParagraph();
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
+            // Write text paragraph
+            XWPFParagraph paragraph = headerFooter.createParagraph();
+            writeParagraphContent(paragraph, docParagraph);
+        }
+    }
+
+    /**
      * Create a blank document
      */
     public DocumentContent createBlankDocument() {
@@ -883,6 +990,8 @@ public class DocxService {
 
         paragraphs.add(paragraph);
         content.setParagraphs(paragraphs);
+        content.setHeader(null);
+        content.setFooter(null);
 
         return content;
     }

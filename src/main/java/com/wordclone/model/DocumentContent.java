@@ -27,6 +27,7 @@ public class DocumentContent {
         private int listLevel;    // 0, 1, 2, ... for nested lists
         private double lineSpacing;  // 1.0 (single), 1.5, 2.0 (double), etc.
         private Table table;  // for table paragraphs (when type = "table")
+        private String style;  // Paragraph style: "Heading1", "Heading2", ..., "Normal", etc.
     }
 
     @Data

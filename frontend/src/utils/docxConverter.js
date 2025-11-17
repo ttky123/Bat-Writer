@@ -199,7 +199,8 @@ export function htmlToDocumentContent(html) {
         listType: listType,
         listLevel: listLevel,
         lineSpacing: lineSpacing,
-        table: null
+        table: null,
+        style: null  // Paragraph style will be preserved from original document
       });
     });
   }

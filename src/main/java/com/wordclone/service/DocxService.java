@@ -415,6 +415,10 @@ public class DocxService {
                 }
         docParagraph.setLineSpacing(lineSpacing);
 
+        // Read paragraph style
+        String styleId = para.getStyle();
+        docParagraph.setStyle(styleId);  // Can be "Heading1", "Heading2", "Normal", etc.
+
         // Set type as text paragraph
         docParagraph.setType("text");
         docParagraph.setTable(null);
@@ -547,6 +551,7 @@ public class DocxService {
         tableParagraph.setListType(null);
         tableParagraph.setListLevel(0);
         tableParagraph.setLineSpacing(1.0);
+        tableParagraph.setStyle(null);
 
         return tableParagraph;
     }
@@ -571,6 +576,11 @@ public class DocxService {
 
             // Write text paragraph
             XWPFParagraph paragraph = document.createParagraph();
+
+            // Set paragraph style (Heading1, Heading2, Normal, etc.)
+            if (docParagraph.getStyle() != null && !docParagraph.getStyle().isEmpty()) {
+                paragraph.setStyle(docParagraph.getStyle());
+            }
 
             // Set alignment
             try {
@@ -814,6 +824,11 @@ public class DocxService {
      * Write paragraph content (text, formatting) to an existing XWPFParagraph
      */
     private void writeParagraphContent(XWPFParagraph paragraph, DocumentContent.Paragraph docParagraph) {
+        // Set paragraph style
+        if (docParagraph.getStyle() != null && !docParagraph.getStyle().isEmpty()) {
+            paragraph.setStyle(docParagraph.getStyle());
+        }
+
         // Set alignment
         try {
             if (docParagraph.getAlignment() != null) {
@@ -1113,6 +1128,7 @@ public class DocxService {
         paragraph.setListLevel(0);
         paragraph.setLineSpacing(1.0);
         paragraph.setTable(null);
+        paragraph.setStyle(null);
 
         paragraphs.add(paragraph);
         content.setParagraphs(paragraphs);

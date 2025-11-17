@@ -22,6 +22,7 @@ public class DocxService {
         List<DocumentContent.Paragraph> paragraphs = new ArrayList<>();
         List<DocumentContent.Paragraph> header = new ArrayList<>();
         List<DocumentContent.Paragraph> footer = new ArrayList<>();
+        DocumentContent.PageLayout pageLayout = null;
 
         try (XWPFDocument document = new XWPFDocument(inputStream)) {
             int documentDefaultFontSize = 11; // Document-wide fallback default
@@ -66,7 +67,7 @@ public class DocxService {
             }
 
             // Read page layout settings
-            DocumentContent.PageLayout pageLayout = readPageLayout(document);
+            pageLayout = readPageLayout(document);
         }
 
         DocumentContent content = new DocumentContent();
@@ -102,10 +103,10 @@ public class DocxService {
                 if (sectPr.getPgSz() != null) {
                     org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageSz pgSz = sectPr.getPgSz();
                     if (pgSz.getW() != null) {
-                        pageWidth = pgSz.getW().intValue();
+                        pageWidth = ((BigInteger) pgSz.getW()).intValue();
                     }
                     if (pgSz.getH() != null) {
-                        pageHeight = pgSz.getH().intValue();
+                        pageHeight = ((BigInteger) pgSz.getH()).intValue();
                     }
                     // Check orientation
                     if (pgSz.getOrient() != null) {
@@ -117,16 +118,16 @@ public class DocxService {
                 if (sectPr.getPgMar() != null) {
                     org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageMar pgMar = sectPr.getPgMar();
                     if (pgMar.getTop() != null) {
-                        marginTop = pgMar.getTop().intValue();
+                        marginTop = ((BigInteger) pgMar.getTop()).intValue();
                     }
                     if (pgMar.getBottom() != null) {
-                        marginBottom = pgMar.getBottom().intValue();
+                        marginBottom = ((BigInteger) pgMar.getBottom()).intValue();
                     }
                     if (pgMar.getLeft() != null) {
-                        marginLeft = pgMar.getLeft().intValue();
+                        marginLeft = ((BigInteger) pgMar.getLeft()).intValue();
                     }
                     if (pgMar.getRight() != null) {
-                        marginRight = pgMar.getRight().intValue();
+                        marginRight = ((BigInteger) pgMar.getRight()).intValue();
                     }
                 }
             }
@@ -374,11 +375,11 @@ public class DocxService {
                                     abstractNum.getCTAbstractNum();
 
                                 if (ctAbstractNum.getLvlArray() != null && listLevel < ctAbstractNum.getLvlArray().length) {
-                                    org.openxmlformats.schemas.wordprocessingml.x2006.main.CTNumLvl numLvl =
+                                    org.openxmlformats.schemas.wordprocessingml.x2006.main.CTLvl lvl =
                                         ctAbstractNum.getLvlArray(listLevel);
 
-                                    if (numLvl != null && numLvl.getNumFmt() != null) {
-                                        String numFmt = numLvl.getNumFmt().getVal().toString();
+                                    if (lvl != null && lvl.getNumFmt() != null) {
+                                        String numFmt = lvl.getNumFmt().getVal().toString();
                                         // If numFmt is "bullet" or contains bullet-related format, it's a bullet list
                                         if (numFmt.equals("bullet") || numFmt.equals("none")) {
                                             listType = "bullet";
@@ -705,7 +706,7 @@ public class DocxService {
         // Write header
         if (content.getHeader() != null && !content.getHeader().isEmpty()) {
             try {
-                XWPFHeader xwpfHeader = document.createHeader(org.apache.poi.xwpf.usermodel.HeaderFooterType.DEFAULT);
+                XWPFHeader xwpfHeader = document.createHeader(XWPFHeaderFooterPolicy.DEFAULT);
                 writeHeaderFooterContent(xwpfHeader, content.getHeader(), document);
             } catch (Exception e) {
                 System.err.println("Failed to write header: " + e.getMessage());
@@ -715,7 +716,7 @@ public class DocxService {
         // Write footer
         if (content.getFooter() != null && !content.getFooter().isEmpty()) {
             try {
-                XWPFFooter xwpfFooter = document.createFooter(org.apache.poi.xwpf.usermodel.HeaderFooterType.DEFAULT);
+                XWPFFooter xwpfFooter = document.createFooter(XWPFHeaderFooterPolicy.DEFAULT);
                 writeHeaderFooterContent(xwpfFooter, content.getFooter(), document);
             } catch (Exception e) {
                 System.err.println("Failed to write footer: " + e.getMessage());
@@ -996,7 +997,7 @@ public class DocxService {
     /**
      * Write header or footer content (paragraphs and tables)
      */
-    private void writeHeaderFooterContent(IBody headerFooter, List<DocumentContent.Paragraph> paragraphs, XWPFDocument document) {
+    private void writeHeaderFooterContent(XWPFHeaderFooter headerFooter, List<DocumentContent.Paragraph> paragraphs, XWPFDocument document) {
         if (paragraphs == null || paragraphs.isEmpty()) {
             return;
         }

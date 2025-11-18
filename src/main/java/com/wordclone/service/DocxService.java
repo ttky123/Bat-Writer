@@ -5,7 +5,6 @@ import org.apache.poi.xwpf.usermodel.*;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTRPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STHighlightColor;
 import org.apache.poi.xwpf.usermodel.IBody;
-import org.apache.poi.xwpf.usermodel.HeaderFooterType;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -709,7 +708,8 @@ public class DocxService {
         if (content.getHeader() != null && !content.getHeader().isEmpty()) {
             try {
                 // Create header directly on document (POI 5.x API)
-                XWPFHeader xwpfHeader = document.createHeader(HeaderFooterType.DEFAULT);
+                // In POI 5.2.5, createHeader() creates a default header without parameters
+                XWPFHeader xwpfHeader = document.createHeader();
                 writeHeaderFooterContent(xwpfHeader, content.getHeader(), document);
             } catch (Exception e) {
                 System.err.println("Failed to write header: " + e.getMessage());
@@ -720,7 +720,8 @@ public class DocxService {
         if (content.getFooter() != null && !content.getFooter().isEmpty()) {
             try {
                 // Create footer directly on document (POI 5.x API)
-                XWPFFooter xwpfFooter = document.createFooter(HeaderFooterType.DEFAULT);
+                // In POI 5.2.5, createFooter() creates a default footer without parameters
+                XWPFFooter xwpfFooter = document.createFooter();
                 writeHeaderFooterContent(xwpfFooter, content.getFooter(), document);
             } catch (Exception e) {
                 System.err.println("Failed to write footer: " + e.getMessage());

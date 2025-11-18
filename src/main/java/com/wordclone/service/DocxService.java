@@ -707,12 +707,8 @@ public class DocxService {
         // Write header
         if (content.getHeader() != null && !content.getHeader().isEmpty()) {
             try {
-                // Create header/footer policy if it doesn't exist
-                XWPFHeaderFooterPolicy policy = document.getHeaderFooterPolicy();
-                if (policy == null) {
-                    policy = document.createHeaderFooterPolicy();
-                }
-                XWPFHeader xwpfHeader = policy.createHeader(XWPFHeaderFooterPolicy.DEFAULT);
+                // Create header directly on document (POI 5.x API)
+                XWPFHeader xwpfHeader = document.createHeader(HeaderFooterType.DEFAULT);
                 writeHeaderFooterContent(xwpfHeader, content.getHeader(), document);
             } catch (Exception e) {
                 System.err.println("Failed to write header: " + e.getMessage());
@@ -722,12 +718,8 @@ public class DocxService {
         // Write footer
         if (content.getFooter() != null && !content.getFooter().isEmpty()) {
             try {
-                // Create header/footer policy if it doesn't exist
-                XWPFHeaderFooterPolicy policy = document.getHeaderFooterPolicy();
-                if (policy == null) {
-                    policy = document.createHeaderFooterPolicy();
-                }
-                XWPFFooter xwpfFooter = policy.createFooter(XWPFHeaderFooterPolicy.DEFAULT);
+                // Create footer directly on document (POI 5.x API)
+                XWPFFooter xwpfFooter = document.createFooter(HeaderFooterType.DEFAULT);
                 writeHeaderFooterContent(xwpfFooter, content.getFooter(), document);
             } catch (Exception e) {
                 System.err.println("Failed to write footer: " + e.getMessage());

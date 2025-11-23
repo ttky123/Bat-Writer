@@ -1,12 +1,16 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ReactQuill from 'react-quill';
 import {
   FileText,
   Save,
   FolderOpen,
-  AlertCircle
+  AlertCircle,
+  Search,
+  Undo2,
+  Redo2
 } from 'lucide-react';
 import StatusBar from './components/StatusBar';
+import FindReplaceDialog from './components/FindReplaceDialog';
 import docxService from './services/docxService';
 import { htmlToDocumentContent, documentContentToHtml, documentContentToDelta } from './utils/docxConverter';
 import { registerCustomFormats, fontSizes, addClipboardMatcher } from './utils/quillCustomFormats';
@@ -20,8 +24,24 @@ function App() {
   const [status, setStatus] = useState({ message: 'Starting...', type: 'loading' });
   const [wordCount, setWordCount] = useState({ words: 0, chars: 0 });
   const [backendReady, setBackendReady] = useState(false);
+  const [showFindReplace, setShowFindReplace] = useState(false);
   const quillRef = useRef(null);
   const backendStarting = useRef(false);
+
+  // Undo/Redo handlers
+  const handleUndo = useCallback(() => {
+    if (quillRef.current) {
+      const quill = quillRef.current.getEditor();
+      quill.history.undo();
+    }
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    if (quillRef.current) {
+      const quill = quillRef.current.getEditor();
+      quill.history.redo();
+    }
+  }, []);
 
   // Start Java backend on mount
   useEffect(() => {
@@ -107,6 +127,29 @@ function App() {
       addClipboardMatcher(quill);
     }
   }, []);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Ctrl+F or Cmd+F - Find
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault();
+        setShowFindReplace(true);
+      }
+      // Ctrl+H or Cmd+H - Find & Replace
+      if ((e.ctrlKey || e.metaKey) && e.key === 'h') {
+        e.preventDefault();
+        setShowFindReplace(true);
+      }
+      // Escape - Close Find & Replace
+      if (e.key === 'Escape' && showFindReplace) {
+        setShowFindReplace(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showFindReplace]);
 
   const startBackend = async () => {
     try {
@@ -256,6 +299,11 @@ function App() {
     ],
     clipboard: {
       matchVisual: false  // Preserve inline styles when pasting
+    },
+    history: {
+      delay: 1000,        // Changes within 1 second are merged into single undo
+      maxStack: 100,      // Maximum 100 undo/redo states (memory limit)
+      userOnly: true      // Only track user changes, not programmatic ones
     }
   };
 
@@ -286,6 +334,38 @@ function App() {
           </div>
 
           <div className="flex gap-3">
+            {/* Undo/Redo Buttons */}
+            <div className="flex gap-1 mr-2 border-r border-blue-400 pr-3">
+              <button
+                onClick={handleUndo}
+                className="flex items-center justify-center bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-400 transition-all duration-200 shadow-md hover:shadow-lg"
+                title="Undo (Ctrl+Z)"
+              >
+                <Undo2 size={18} />
+              </button>
+              <button
+                onClick={handleRedo}
+                className="flex items-center justify-center bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-400 transition-all duration-200 shadow-md hover:shadow-lg"
+                title="Redo (Ctrl+Y)"
+              >
+                <Redo2 size={18} />
+              </button>
+            </div>
+
+            {/* Find & Replace Button */}
+            <button
+              onClick={() => setShowFindReplace(!showFindReplace)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium shadow-md hover:shadow-lg ${
+                showFindReplace
+                  ? 'bg-yellow-400 text-yellow-900 hover:bg-yellow-300'
+                  : 'bg-white text-blue-600 hover:bg-blue-50'
+              }`}
+              title="Find & Replace (Ctrl+F)"
+            >
+              <Search size={18} />
+              Find
+            </button>
+
             <button
               onClick={handleNewDocument}
               disabled={!backendReady}
@@ -331,6 +411,13 @@ function App() {
 
       {/* Status Bar */}
       <StatusBar status={status} wordCount={wordCount} />
+
+      {/* Find & Replace Dialog */}
+      <FindReplaceDialog
+        isOpen={showFindReplace}
+        onClose={() => setShowFindReplace(false)}
+        quillRef={quillRef}
+      />
     </div>
   );
 }

@@ -7,10 +7,18 @@ import {
   AlertCircle,
   Search,
   Undo2,
-  Redo2
+  Redo2,
+  Table,
+  Image,
+  Settings,
+  PanelTop
 } from 'lucide-react';
 import StatusBar from './components/StatusBar';
 import FindReplaceDialog from './components/FindReplaceDialog';
+import TableDialog from './components/TableDialog';
+import ImageDialog from './components/ImageDialog';
+import PageSetupDialog from './components/PageSetupDialog';
+import HeaderFooterDialog from './components/HeaderFooterDialog';
 import docxService from './services/docxService';
 import { htmlToDocumentContent, documentContentToHtml, documentContentToDelta } from './utils/docxConverter';
 import { registerCustomFormats, fontSizes, addClipboardMatcher } from './utils/quillCustomFormats';
@@ -25,6 +33,22 @@ function App() {
   const [wordCount, setWordCount] = useState({ words: 0, chars: 0 });
   const [backendReady, setBackendReady] = useState(false);
   const [showFindReplace, setShowFindReplace] = useState(false);
+  const [showTableDialog, setShowTableDialog] = useState(false);
+  const [showImageDialog, setShowImageDialog] = useState(false);
+  const [showPageSetup, setShowPageSetup] = useState(false);
+  const [showHeaderFooter, setShowHeaderFooter] = useState(false);
+  const [pageSettings, setPageSettings] = useState({
+    width: 12240,  // A4 width in twips (8.5 inches * 1440)
+    height: 15840, // A4 height in twips (11 inches * 1440)
+    orientation: 'portrait',
+    margins: { top: 1440, bottom: 1440, left: 1440, right: 1440 } // 1 inch margins
+  });
+  const [headerFooter, setHeaderFooter] = useState({
+    header: '',
+    footer: '',
+    headerAlign: 'center',
+    footerAlign: 'center'
+  });
   const quillRef = useRef(null);
   const backendStarting = useRef(false);
 
@@ -366,6 +390,46 @@ function App() {
               Find
             </button>
 
+            {/* Insert Table Button */}
+            <button
+              onClick={() => setShowTableDialog(true)}
+              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
+              title="Insert Table"
+            >
+              <Table size={18} />
+              Table
+            </button>
+
+            {/* Insert Image Button */}
+            <button
+              onClick={() => setShowImageDialog(true)}
+              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
+              title="Insert Image"
+            >
+              <Image size={18} />
+              Image
+            </button>
+
+            {/* Page Setup Button */}
+            <button
+              onClick={() => setShowPageSetup(true)}
+              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
+              title="Page Setup"
+            >
+              <Settings size={18} />
+              Page
+            </button>
+
+            {/* Header/Footer Button */}
+            <button
+              onClick={() => setShowHeaderFooter(true)}
+              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
+              title="Header & Footer"
+            >
+              <PanelTop size={18} />
+              Header
+            </button>
+
             <button
               onClick={handleNewDocument}
               disabled={!backendReady}
@@ -417,6 +481,42 @@ function App() {
         isOpen={showFindReplace}
         onClose={() => setShowFindReplace(false)}
         quillRef={quillRef}
+      />
+
+      {/* Table Dialog */}
+      <TableDialog
+        isOpen={showTableDialog}
+        onClose={() => setShowTableDialog(false)}
+        quillRef={quillRef}
+      />
+
+      {/* Image Dialog */}
+      <ImageDialog
+        isOpen={showImageDialog}
+        onClose={() => setShowImageDialog(false)}
+        quillRef={quillRef}
+      />
+
+      {/* Page Setup Dialog */}
+      <PageSetupDialog
+        isOpen={showPageSetup}
+        onClose={() => setShowPageSetup(false)}
+        pageSettings={pageSettings}
+        onApply={(settings) => {
+          setPageSettings(settings);
+          setStatus({ message: 'Page settings updated', type: 'success' });
+        }}
+      />
+
+      {/* Header/Footer Dialog */}
+      <HeaderFooterDialog
+        isOpen={showHeaderFooter}
+        onClose={() => setShowHeaderFooter(false)}
+        headerFooter={headerFooter}
+        onApply={(settings) => {
+          setHeaderFooter(settings);
+          setStatus({ message: 'Header/Footer updated', type: 'success' });
+        }}
       />
     </div>
   );

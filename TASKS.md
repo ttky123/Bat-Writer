@@ -113,21 +113,21 @@
 
 ## Phase 4: Advanced Features ✅ (완료 - 100%)
 
-### 4.1 Tables ✅ (백엔드 완료 - 프론트엔드 placeholder)
+### 4.1 Tables ✅ (프론트엔드 UI 완료)
 - [x] 테이블 삽입 (행/열 지정) - DOCX read/write 완료
 - [x] 셀 병합 (Merge cells) - colspan 완전 지원, rowspan 부분 지원
 - [ ] 셀 분할 (Split cells) - POI 제약으로 미구현
-- [ ] 행/열 추가/삭제 - UI 미구현
+- [x] 행/열 추가/삭제 - 우클릭 컨텍스트 메뉴로 구현
 - [x] 테이블 스타일 (테두리, 색상) - 기본 borderWidth, borderColor 지원
 - [x] 셀 내부 텍스트 포맷팅 - 전체 formatting 지원 (nested paragraphs)
-- [x] Quill에서 테이블 렌더링 - Placeholder로 표시 ("[Table: M×N]")
+- [x] 테이블 삽입 다이얼로그 - TableDialog.jsx (행/열 선택, 프리뷰)
 - [x] Table ↔ DOCX 완전한 변환 - IBodyElement 사용, 완전한 round-trip 지원
-- [ ] TODO: quill-better-table 모듈 통합 또는 custom blot 구현
+- [x] 테이블 삭제 - 컨텍스트 메뉴에서 지원
 
-### 4.2 Images ✅ (백엔드 완료)
-- [x] 이미지 삽입 - Quill 기본 지원 (data URL 형식)
-- [x] 이미지 크기 조정 - EMUs (914400 per inch) ↔ pixels 변환 지원
-- [ ] 이미지 정렬 (좌/중/우) - Quill 기본 기능 사용 가능
+### 4.2 Images ✅ (프론트엔드 UI 완료)
+- [x] 이미지 삽입 다이얼로그 - ImageDialog.jsx (파일 업로드/URL 입력)
+- [x] 이미지 크기 조정 - 너비/높이 입력, 비율 유지 옵션
+- [x] 이미지 프리뷰 - 삽입 전 미리보기
 - [ ] 이미지 래핑 (텍스트 감싸기) - POI 제약으로 미구현
 - [x] 이미지 → DOCX 임베딩 (base64) - XWPFRun.addPicture() 사용
 - [x] DOCX → 이미지 추출 및 표시 - XWPFPicture → base64 → data URL
@@ -144,19 +144,22 @@
 - [ ] 각주 (Footnotes) - 미구현
 - [ ] 미주 (Endnotes) - 미구현
 
-### 4.4 Headers & Footers ✅ (백엔드 완료)
+### 4.4 Headers & Footers ✅ (프론트엔드 UI 완료)
 - [x] 머리글 읽기/쓰기 - XWPFHeader/Footer, IBody 완전 지원
 - [x] 바닥글 읽기/쓰기 - DEFAULT 타입 지원
-- [ ] 머리글/바닥글 편집 UI - 미구현 (Phase 5)
-- [ ] 페이지 번호 삽입 - 미구현
+- [x] 머리글/바닥글 편집 다이얼로그 - HeaderFooterDialog.jsx
+- [x] 페이지 번호 삽입 - {PAGE}, {NUMPAGES} 필드 지원
+- [x] 정렬 옵션 - 좌/중/우 정렬
 - [ ] 섹션별 다른 머리글/바닥글 - 미구현 (FIRST, EVEN 타입)
 
-### 4.5 Page Layout ✅ (백엔드 완료)
+### 4.5 Page Layout ✅ (프론트엔드 UI 완료)
 - [x] 페이지 크기 읽기/쓰기 - CTPageSz (width, height in twips)
 - [x] 페이지 여백 읽기/쓰기 - CTPageMar (top, bottom, left, right)
 - [x] 페이지 방향 읽기/쓰기 - portrait/landscape 지원
 - [x] 기본값 설정 - A4, portrait, 1 inch margins
-- [ ] 페이지 레이아웃 편집 UI - 미구현 (Phase 5)
+- [x] 페이지 설정 다이얼로그 - PageSetupDialog.jsx
+- [x] 페이지 크기 프리셋 - Letter, Legal, A4, A5, B5, Executive, Custom
+- [x] 실시간 프리뷰 - 페이지 및 여백 시각화
 - [ ] 페이지 나누기 - 미구현
 - [ ] 섹션 나누기 - 미구현
 
@@ -268,11 +271,15 @@
 - Java 프로세스 시작 오버헤드 (~3초)
 
 ### Recent Improvements
-**2025-11-23 (Phase 4 완료):**
+**2025-11-23 (Phase 4 프론트엔드 UI 완료):**
+- ✅ **테이블 삽입 UI** - TableDialog.jsx (행/열 선택, 프리뷰, 우클릭 컨텍스트 메뉴)
+- ✅ **이미지 삽입 UI** - ImageDialog.jsx (파일 업로드, URL 입력, 크기 조정, 비율 유지)
+- ✅ **페이지 설정 UI** - PageSetupDialog.jsx (크기 프리셋, 여백, 방향, 실시간 프리뷰)
+- ✅ **머리글/바닥글 UI** - HeaderFooterDialog.jsx (텍스트 편집, 정렬, 페이지 번호 삽입)
 - ✅ **Find & Replace 구현** - 텍스트 검색, 바꾸기, 모두 바꾸기, 정규식/대소문자 옵션
 - ✅ **Undo/Redo 구현** - Quill history 모듈, UI 버튼, maxStack 100 제한
 - ✅ **키보드 단축키** - Ctrl+F (찾기), Ctrl+H (바꾸기), Ctrl+Z (실행취소), Ctrl+Y (다시실행)
-- ✅ **Phase 4 100% 완료** - 8개 고급 기능 모두 구현 완료
+- ✅ **Phase 4 프론트엔드 UI 완료** - 모든 고급 기능 UI 구현
 
 **2025-11-17 (Phase 4 Advanced Features):**
 - ✅ **Headers & Footers 구현** - XWPFHeader/Footer, IBody 인터페이스 활용

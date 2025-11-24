@@ -392,7 +392,10 @@ function App() {
 
             {/* Insert Table Button */}
             <button
-              onClick={() => setShowTableDialog(true)}
+              onClick={() => {
+                console.log('Table button clicked, setting showTableDialog to true');
+                setShowTableDialog(true);
+              }}
               className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
               title="Insert Table"
             >

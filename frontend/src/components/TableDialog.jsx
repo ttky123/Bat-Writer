@@ -5,6 +5,8 @@ const TableDialog = ({ isOpen, onClose, quillRef }) => {
   const [rows, setRows] = useState(3);
   const [cols, setCols] = useState(3);
 
+  console.log('TableDialog render, isOpen:', isOpen);
+
   const handleInsertTable = () => {
     const quill = quillRef?.current?.getEditor();
     if (!quill) {

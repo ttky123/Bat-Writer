@@ -357,105 +357,103 @@ function App() {
             )}
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex gap-2 flex-wrap items-center">
             {/* Undo/Redo Buttons */}
-            <div className="flex gap-1 mr-2 border-r border-blue-400 pr-3">
+            <div className="flex gap-1 border-r border-blue-400 pr-2">
               <button
                 onClick={handleUndo}
-                className="flex items-center justify-center bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-400 transition-all duration-200 shadow-md hover:shadow-lg"
+                className="flex items-center justify-center bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-400 transition-all duration-200"
                 title="Undo (Ctrl+Z)"
               >
-                <Undo2 size={18} />
+                <Undo2 size={16} />
               </button>
               <button
                 onClick={handleRedo}
-                className="flex items-center justify-center bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-400 transition-all duration-200 shadow-md hover:shadow-lg"
+                className="flex items-center justify-center bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-400 transition-all duration-200"
                 title="Redo (Ctrl+Y)"
               >
-                <Redo2 size={18} />
+                <Redo2 size={16} />
               </button>
             </div>
 
             {/* Find & Replace Button */}
             <button
               onClick={() => setShowFindReplace(!showFindReplace)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium shadow-md hover:shadow-lg ${
+              className={`flex items-center justify-center p-2 rounded-lg transition-all duration-200 ${
                 showFindReplace
                   ? 'bg-yellow-400 text-yellow-900 hover:bg-yellow-300'
                   : 'bg-white text-blue-600 hover:bg-blue-50'
               }`}
               title="Find & Replace (Ctrl+F)"
             >
-              <Search size={18} />
-              Find
+              <Search size={16} />
             </button>
 
             {/* Insert Table Button */}
             <button
               onClick={() => {
-                console.log('Table button clicked, setting showTableDialog to true');
+                console.log('Table button clicked');
                 setShowTableDialog(true);
               }}
-              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
+              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
               title="Insert Table"
             >
-              <Table size={18} />
-              Table
+              <Table size={16} />
             </button>
 
             {/* Insert Image Button */}
             <button
               onClick={() => setShowImageDialog(true)}
-              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
+              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
               title="Insert Image"
             >
-              <Image size={18} />
-              Image
+              <Image size={16} />
             </button>
 
             {/* Page Setup Button */}
             <button
               onClick={() => setShowPageSetup(true)}
-              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
+              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
               title="Page Setup"
             >
-              <Settings size={18} />
-              Page
+              <Settings size={16} />
             </button>
 
             {/* Header/Footer Button */}
             <button
               onClick={() => setShowHeaderFooter(true)}
-              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg"
+              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
               title="Header & Footer"
             >
-              <PanelTop size={18} />
-              Header
+              <PanelTop size={16} />
             </button>
+
+            {/* Separator */}
+            <div className="border-l border-blue-400 h-6 mx-1" />
 
             <button
               onClick={handleNewDocument}
               disabled={!backendReady}
-              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              title="New Document"
             >
-              <FileText size={18} />
-              New
+              <FileText size={16} />
             </button>
             <button
               onClick={handleOpenFile}
               disabled={!backendReady}
-              className="flex items-center gap-2 bg-white text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-all duration-200 font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Open File"
             >
-              <FolderOpen size={18} />
-              Open
+              <FolderOpen size={16} />
             </button>
             <button
               onClick={handleSaveFile}
               disabled={!backendReady}
-              className="flex items-center gap-2 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-all duration-200 font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center justify-center bg-green-500 text-white p-2 rounded-lg hover:bg-green-600 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Save File"
             >
-              <Save size={18} />
-              Save
+              <Save size={16} />
             </button>
           </div>
         </div>

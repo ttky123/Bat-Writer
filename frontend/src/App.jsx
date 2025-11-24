@@ -344,7 +344,7 @@ function App() {
   return (
     <div className="h-screen flex flex-col bg-gray-50">
       {/* Header */}
-      <header className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 shadow-lg">
+      <header className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 shadow-lg relative z-40">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <FileText size={28} />

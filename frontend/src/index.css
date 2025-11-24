@@ -17,10 +17,27 @@ body {
   box-sizing: border-box;
 }
 
+/* Ensure header buttons are clickable */
+header {
+  position: relative !important;
+  z-index: 100 !important;
+}
+
+header button {
+  position: relative;
+  z-index: 101;
+  pointer-events: auto !important;
+}
+
 /* Quill editor styles */
 .ql-container {
   font-family: 'Calibri', 'Times New Roman', Arial, sans-serif;
   font-size: 11pt; /* Default DOCX font size */
+}
+
+.ql-toolbar {
+  z-index: 10 !important;
+  position: relative !important;
 }
 
 .ql-editor {

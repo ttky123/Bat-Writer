@@ -12,21 +12,15 @@ const TableDialog = ({ isOpen, onClose, quillRef }) => {
       return;
     }
 
-    // Get current selection or end of document
-    const range = quill.getSelection(true);
-    const index = range ? range.index : quill.getLength();
+    // Get the better-table module
+    const tableModule = quill.getModule('better-table');
+    if (!tableModule) {
+      console.error('Better-table module not found');
+      return;
+    }
 
-    // Insert table placeholder
-    // Quill doesn't support tables well, so we insert a placeholder
-    const placeholder = `[Table: ${rows}×${cols}]\n`;
-    quill.insertText(index, placeholder);
-
-    // Style the placeholder
-    quill.formatText(index, placeholder.length, {
-      'color': '#666',
-      'background': '#f0f0f0',
-      'bold': true
-    });
+    // Insert table using better-table module
+    tableModule.insertTable(rows, cols);
 
     // Close dialog and reset
     onClose();

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import ReactQuill from 'react-quill';
+import ReactQuill, { Quill } from 'react-quill';
 import {
   FileText,
   Save,
@@ -22,9 +22,13 @@ import HeaderFooterDialog from './components/HeaderFooterDialog';
 import docxService from './services/docxService';
 import { htmlToDocumentContent, documentContentToHtml, documentContentToDelta } from './utils/docxConverter';
 import { registerCustomFormats, fontSizes, addClipboardMatcher } from './utils/quillCustomFormats';
+import QuillBetterTable from 'quill-better-table';
 
 // Register custom Quill formats before any components render
 registerCustomFormats();
+
+// Register quill-better-table module
+Quill.register('modules/better-table', QuillBetterTable);
 
 function App() {
   const [editorContent, setEditorContent] = useState('');
@@ -328,6 +332,18 @@ function App() {
       delay: 1000,        // Changes within 1 second are merged into single undo
       maxStack: 100,      // Maximum 100 undo/redo states (memory limit)
       userOnly: true      // Only track user changes, not programmatic ones
+    },
+    'better-table': {
+      operationMenu: {
+        items: {
+          unmergeCells: {
+            text: 'Unmerge cells'
+          }
+        }
+      }
+    },
+    keyboard: {
+      bindings: QuillBetterTable.keyboardBindings
     }
   };
 

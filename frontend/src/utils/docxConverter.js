@@ -37,8 +37,8 @@ export function documentContentToDelta(docContent) {
 
     // Handle text paragraphs
     paragraph.runs.forEach(run => {
-      // Handle images
-      if (run.isImage && run.imageData) {
+      // Handle images (note: Java boolean 'isImage' becomes 'image' in JSON)
+      if (run.image && run.imageData) {
         // Quill expects images in data URL format
         const mimeType = run.imageType === 'jpg' || run.imageType === 'jpeg' ? 'image/jpeg' :
                         run.imageType === 'png' ? 'image/png' :
@@ -271,7 +271,7 @@ function processNode(node, runs, inheritedStyles) {
             }
           }
 
-          // Create image run
+          // Create image run (note: use 'image' not 'isImage' for JSON compatibility)
           runs.push({
             text: '',
             bold: false,
@@ -282,7 +282,7 @@ function processNode(node, runs, inheritedStyles) {
             fontSize: 11,
             color: '#000000',
             backgroundColor: '',
-            isImage: true,
+            image: true,
             imageData: imageData,
             imageWidth: imageWidth,
             imageHeight: imageHeight,
@@ -378,7 +378,7 @@ function createRun(text, styles) {
     fontSize: styles.fontSize || 11,
     color: styles.color || '#000000',
     backgroundColor: styles.backgroundColor || '',
-    isImage: false,
+    image: false,
     imageData: null,
     imageWidth: 0,
     imageHeight: 0,
@@ -398,7 +398,7 @@ function createEmptyRun() {
     fontSize: 11,
     color: '#000000',
     backgroundColor: '',
-    isImage: false,
+    image: false,
     imageData: null,
     imageWidth: 0,
     imageHeight: 0,

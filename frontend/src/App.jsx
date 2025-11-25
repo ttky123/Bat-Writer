@@ -22,13 +22,13 @@ import HeaderFooterDialog from './components/HeaderFooterDialog';
 import docxService from './services/docxService';
 import { htmlToDocumentContent, documentContentToHtml, documentContentToDelta } from './utils/docxConverter';
 import { registerCustomFormats, fontSizes, addClipboardMatcher } from './utils/quillCustomFormats';
-import QuillBetterTable from 'quill-better-table';
+import TableBlot from './utils/tableBlot';
 
 // Register custom Quill formats before any components render
 registerCustomFormats();
 
-// Register quill-better-table module
-Quill.register('modules/better-table', QuillBetterTable);
+// Register custom table blot
+Quill.register(TableBlot);
 
 function App() {
   const [editorContent, setEditorContent] = useState('');
@@ -354,7 +354,7 @@ function App() {
     'color', 'background',
     'list', 'bullet', 'indent',
     'align',
-    'link', 'image'
+    'link', 'image', 'table'
   ];
 
   return (

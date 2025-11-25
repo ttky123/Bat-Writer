@@ -12,15 +12,15 @@ const TableDialog = ({ isOpen, onClose, quillRef }) => {
       return;
     }
 
-    // Get the better-table module
-    const tableModule = quill.getModule('better-table');
-    if (!tableModule) {
-      console.error('Better-table module not found');
-      return;
-    }
+    // Get current selection or cursor position
+    const range = quill.getSelection(true);
+    const index = range ? range.index : quill.getLength();
 
-    // Insert table using better-table module
-    tableModule.insertTable(rows, cols);
+    // Insert table using custom blot
+    quill.insertEmbed(index, 'table', { rows, cols }, 'user');
+
+    // Move cursor after the table
+    quill.setSelection(index + 1, 'silent');
 
     // Close dialog and reset
     onClose();

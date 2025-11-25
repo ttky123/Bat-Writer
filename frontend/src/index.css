@@ -69,3 +69,23 @@ header button {
 ::-webkit-scrollbar-thumb:hover {
   background: #555;
 }
+
+/* Custom table blot styles */
+.ql-table-embed {
+  margin: 10px 0;
+  width: 100%;
+}
+
+.ql-table-embed table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+  border: 1px solid #ddd;
+}
+
+.ql-table-embed td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  min-height: 30px;
+  min-width: 50px;
+}

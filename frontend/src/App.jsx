@@ -332,18 +332,6 @@ function App() {
       delay: 1000,        // Changes within 1 second are merged into single undo
       maxStack: 100,      // Maximum 100 undo/redo states (memory limit)
       userOnly: true      // Only track user changes, not programmatic ones
-    },
-    'better-table': {
-      operationMenu: {
-        items: {
-          unmergeCells: {
-            text: 'Unmerge cells'
-          }
-        }
-      }
-    },
-    keyboard: {
-      bindings: QuillBetterTable.keyboardBindings
     }
   };
 

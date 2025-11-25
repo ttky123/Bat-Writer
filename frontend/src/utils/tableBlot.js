@@ -22,6 +22,20 @@ class TableBlot extends BlockEmbed {
     if (value.tableData && value.tableData.rows) {
       const tableData = value.tableData;
 
+      // Debug: log table structure
+      console.log('🔍 Rendering table:', {
+        rows: tableData.rows.length,
+        firstRowCells: tableData.rows[0]?.cells.length,
+        cellSpans: tableData.rows.map((row, i) =>
+          row.cells.map((cell, j) => ({
+            row: i,
+            col: j,
+            colSpan: cell.colSpan,
+            rowSpan: cell.rowSpan
+          }))
+        )
+      });
+
       tableData.rows.forEach(row => {
         const tr = document.createElement('tr');
 

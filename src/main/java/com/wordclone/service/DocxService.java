@@ -12,7 +12,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class DocxService {
 
@@ -459,8 +461,63 @@ public class DocxService {
         table.setBorderWidth(borderWidth);
         table.setBorderColor(borderColor);
 
-        // Read each row
+        // First pass: Read all cells and track their structure
+        List<List<XWPFTableCell>> allXwpfCells = new ArrayList<>();
         for (XWPFTableRow xwpfRow : xwpfTable.getRows()) {
+            allXwpfCells.add(xwpfRow.getTableCells());
+        }
+
+        // Track which cells are the start of a vertical merge (vMerge="restart")
+        Map<String, Integer> vMergeStarts = new HashMap<>();  // key: "rowIndex_colIndex", value: rowspan
+
+        // Calculate rowspans for vertically merged cells
+        for (int rowIdx = 0; rowIdx < allXwpfCells.size(); rowIdx++) {
+            List<XWPFTableCell> rowCells = allXwpfCells.get(rowIdx);
+            for (int colIdx = 0; colIdx < rowCells.size(); colIdx++) {
+                XWPFTableCell xwpfCell = rowCells.get(colIdx);
+                try {
+                    if (xwpfCell.getCTTc() != null && xwpfCell.getCTTc().getTcPr() != null) {
+                        if (xwpfCell.getCTTc().getTcPr().getVMerge() != null) {
+                            String vMergeVal = xwpfCell.getCTTc().getTcPr().getVMerge().getVal() != null ?
+                                    xwpfCell.getCTTc().getTcPr().getVMerge().getVal().toString() : "continue";
+
+                            if ("restart".equals(vMergeVal)) {
+                                // This is the start of a vertical merge
+                                // Count how many cells below continue the merge
+                                int rowSpan = 1;
+                                for (int nextRow = rowIdx + 1; nextRow < allXwpfCells.size(); nextRow++) {
+                                    if (colIdx < allXwpfCells.get(nextRow).size()) {
+                                        XWPFTableCell nextCell = allXwpfCells.get(nextRow).get(colIdx);
+                                        if (nextCell.getCTTc() != null && nextCell.getCTTc().getTcPr() != null &&
+                                            nextCell.getCTTc().getTcPr().getVMerge() != null) {
+                                            String nextVMerge = nextCell.getCTTc().getTcPr().getVMerge().getVal() != null ?
+                                                    nextCell.getCTTc().getTcPr().getVMerge().getVal().toString() : "continue";
+                                            if ("continue".equals(nextVMerge) || nextVMerge.isEmpty()) {
+                                                rowSpan++;
+                                            } else {
+                                                break;
+                                            }
+                                        } else {
+                                            break;
+                                        }
+                                    } else {
+                                        break;
+                                    }
+                                }
+                                vMergeStarts.put(rowIdx + "_" + colIdx, rowSpan);
+                                System.err.println("📊 Found vMerge restart at row=" + rowIdx + " col=" + colIdx + " rowSpan=" + rowSpan);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    // Ignore vMerge errors
+                }
+            }
+        }
+
+        // Second pass: Read each row and cell with proper rowspan values
+        for (int rowIdx = 0; rowIdx < xwpfTable.getRows().size(); rowIdx++) {
+            XWPFTableRow xwpfRow = xwpfTable.getRows().get(rowIdx);
             DocumentContent.TableRow row = new DocumentContent.TableRow();
             List<DocumentContent.TableCell> cells = new ArrayList<>();
 
@@ -476,7 +533,8 @@ public class DocxService {
             row.setHeight(rowHeight);
 
             // Read each cell
-            for (XWPFTableCell xwpfCell : xwpfRow.getTableCells()) {
+            for (int colIdx = 0; colIdx < xwpfRow.getTableCells().size(); colIdx++) {
+                XWPFTableCell xwpfCell = xwpfRow.getTableCells().get(colIdx);
                 DocumentContent.TableCell cell = new DocumentContent.TableCell();
                 List<DocumentContent.Paragraph> cellParagraphs = new ArrayList<>();
 
@@ -502,7 +560,7 @@ public class DocxService {
                 cell.setParagraphs(cellParagraphs);
 
                 // Cell span (merged cells)
-                // POI uses getGridSpan() for column span, rowspan is more complex
+                // POI uses getGridSpan() for column span
                 int colSpan = 1;
                 try {
                     if (xwpfCell.getCTTc() != null && xwpfCell.getCTTc().getTcPr() != null) {
@@ -514,7 +572,11 @@ public class DocxService {
                     // Default to 1
                 }
                 cell.setColSpan(colSpan);
-                cell.setRowSpan(1); // Row span is complex in POI, default to 1 for now
+
+                // Row span from vMerge calculation
+                String cellKey = rowIdx + "_" + colIdx;
+                int rowSpan = vMergeStarts.getOrDefault(cellKey, 1);
+                cell.setRowSpan(rowSpan);
 
                 // Background color
                 String bgColor = "";

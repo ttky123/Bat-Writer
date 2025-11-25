@@ -58,8 +58,22 @@ class TableBlot extends BlockEmbed {
                                     run.imageType === 'gif' ? 'image/gif' :
                                     run.imageType === 'bmp' ? 'image/bmp' : 'image/png';
                     img.src = `data:${mimeType};base64,${run.imageData}`;
+
+                    // Convert EMUs to pixels (1 inch = 914400 EMUs = 96 pixels)
+                    // So pixels = EMUs / 9525
+                    if (run.imageWidth && run.imageWidth > 0) {
+                      const widthPx = Math.round(run.imageWidth / 9525);
+                      img.style.width = `${widthPx}px`;
+                    }
+                    if (run.imageHeight && run.imageHeight > 0) {
+                      const heightPx = Math.round(run.imageHeight / 9525);
+                      img.style.height = `${heightPx}px`;
+                    }
+
+                    // Ensure image doesn't overflow cell
                     img.style.maxWidth = '100%';
                     img.style.height = 'auto';
+
                     td.appendChild(img);
                   }
                   // Handle text

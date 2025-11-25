@@ -45,25 +45,42 @@ class TableBlot extends BlockEmbed {
             td.style.backgroundColor = cell.backgroundColor;
           }
 
-          // Extract text from cell paragraphs
-          let cellText = '';
+          // Extract text and images from cell paragraphs
           if (cell.paragraphs && cell.paragraphs.length > 0) {
             cell.paragraphs.forEach((para, idx) => {
               if (para.runs && para.runs.length > 0) {
                 para.runs.forEach(run => {
-                  if (run.text) {
-                    cellText += run.text;
+                  // Handle images
+                  if (run.image && run.imageData) {
+                    const img = document.createElement('img');
+                    const mimeType = run.imageType === 'jpg' || run.imageType === 'jpeg' ? 'image/jpeg' :
+                                    run.imageType === 'png' ? 'image/png' :
+                                    run.imageType === 'gif' ? 'image/gif' :
+                                    run.imageType === 'bmp' ? 'image/bmp' : 'image/png';
+                    img.src = `data:${mimeType};base64,${run.imageData}`;
+                    img.style.maxWidth = '100%';
+                    img.style.height = 'auto';
+                    td.appendChild(img);
+                  }
+                  // Handle text
+                  else if (run.text) {
+                    const textNode = document.createTextNode(run.text);
+                    td.appendChild(textNode);
                   }
                 });
               }
               // Add line break between paragraphs (except last one)
               if (idx < cell.paragraphs.length - 1) {
-                cellText += '\n';
+                td.appendChild(document.createElement('br'));
               }
             });
           }
 
-          td.textContent = cellText || '\u00A0'; // Non-breaking space if empty
+          // Add non-breaking space if cell is empty
+          if (td.childNodes.length === 0) {
+            td.textContent = '\u00A0';
+          }
+
           tr.appendChild(td);
         });
 

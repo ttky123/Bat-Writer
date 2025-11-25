@@ -17,22 +17,15 @@ export function documentContentToDelta(docContent) {
   docContent.paragraphs.forEach((paragraph, paraIndex) => {
     // Handle tables
     if (paragraph.type === 'table' && paragraph.table) {
-      // Convert table to placeholder text for now
-      // In the future, this can be replaced with quill-better-table integration
       const table = paragraph.table;
       const rows = table.rows.length;
       const cols = table.rows[0]?.cells.length || 0;
 
-      // Insert table placeholder
+      // Insert table using custom TableBlot
       ops.push({
-        insert: `[Table: ${rows} rows × ${cols} columns]`,
-        attributes: { italic: true, color: '#666666' }
+        insert: { table: { rows, cols } }
       });
-      ops.push({ insert: '\n' });
 
-      // Store table data as custom attribute for round-trip conversion
-      // Note: This will be stored in Quill's internal format but won't be visible
-      // TODO: Implement proper table rendering with quill-better-table or custom blot
       return;
     }
 

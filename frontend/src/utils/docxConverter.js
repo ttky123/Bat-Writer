@@ -5,6 +5,8 @@
 export function documentContentToDelta(docContent) {
   const ops = [];
 
+  console.log('🔍 Converting DocumentContent to Delta, total paragraphs:', docContent.paragraphs.length);
+
   // Display header placeholder if present
   if (docContent.header && docContent.header.length > 0) {
     ops.push({
@@ -36,7 +38,17 @@ export function documentContentToDelta(docContent) {
     }
 
     // Handle text paragraphs
-    paragraph.runs.forEach(run => {
+    paragraph.runs.forEach((run, runIndex) => {
+      // Debug logging for every run
+      if (paraIndex < 5 || run.image) {  // Log first 5 paragraphs and any image runs
+        console.log(`Para ${paraIndex}, Run ${runIndex}:`, {
+          hasImage: !!run.image,
+          hasImageData: !!run.imageData,
+          imageType: run.imageType,
+          textLength: run.text?.length || 0
+        });
+      }
+
       // Handle images (note: Java boolean 'isImage' becomes 'image' in JSON)
       if (run.image && run.imageData) {
         // Quill expects images in data URL format

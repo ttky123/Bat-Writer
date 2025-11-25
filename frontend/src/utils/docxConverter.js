@@ -21,9 +21,15 @@ export function documentContentToDelta(docContent) {
       const rows = table.rows.length;
       const cols = table.rows[0]?.cells.length || 0;
 
-      // Insert table using custom TableBlot
+      // Insert table using custom TableBlot with full data
       ops.push({
-        insert: { table: { rows, cols } }
+        insert: {
+          table: {
+            rows,
+            cols,
+            tableData: table  // Pass entire table data for rendering
+          }
+        }
       });
 
       return;
@@ -40,6 +46,12 @@ export function documentContentToDelta(docContent) {
                         run.imageType === 'bmp' ? 'image/bmp' : 'image/png';
 
         const dataUrl = `data:${mimeType};base64,${run.imageData}`;
+        console.log('📷 Inserting image:', {
+          type: run.imageType,
+          dataLength: run.imageData.length,
+          width: run.imageWidth,
+          height: run.imageHeight
+        });
         ops.push({ insert: { image: dataUrl } });
         return;
       }

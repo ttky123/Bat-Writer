@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+  <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+</head>
+<body>
+  <div id="editor"></div>
+  <button onclick="insertTable()">Insert Table</button>
+  <script>
+    var quill = new Quill('#editor', {
+      theme: 'snow'
+    });
+    
+    function insertTable() {
+      const tableHtml = '<table style="border-collapse: collapse; width: 100%;"><tr><td style="border: 1px solid #ccc; padding: 8px;">Cell 1</td><td style="border: 1px solid #ccc; padding: 8px;">Cell 2</td></tr><tr><td style="border: 1px solid #ccc; padding: 8px;">Cell 3</td><td style="border: 1px solid #ccc; padding: 8px;">Cell 4</td></tr></table><p><br></p>';
+      const index = quill.getLength();
+      quill.clipboard.dangerouslyPasteHTML(index, tableHtml);
+      console.log('Table inserted');
+    }
+  </script>
+</body>
+</html>

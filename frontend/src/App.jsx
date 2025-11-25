@@ -391,10 +391,7 @@ function App() {
 
             {/* Insert Table Button */}
             <button
-              onClick={() => {
-                console.log('Table button clicked');
-                setShowTableDialog(true);
-              }}
+              onClick={() => setShowTableDialog(true)}
               className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
               title="Insert Table"
             >
@@ -461,16 +458,43 @@ function App() {
 
       {/* Editor */}
       <div className="flex-1 overflow-hidden p-6">
-        <div className="h-full bg-white rounded-xl shadow-xl overflow-hidden border border-gray-200">
-          <ReactQuill
-            ref={quillRef}
-            theme="snow"
-            value={editorContent}
-            onChange={handleEditorChange}
-            modules={modules}
-            formats={formats}
-            className="h-full"
-          />
+        <div className="h-full bg-white rounded-xl shadow-xl overflow-hidden border border-gray-200 flex flex-col">
+          {/* Header (if set) */}
+          {headerFooter.header && (
+            <div
+              className={`px-20 py-3 border-b border-gray-200 bg-gray-50 text-sm text-gray-600 ${
+                headerFooter.headerAlign === 'center' ? 'text-center' :
+                headerFooter.headerAlign === 'right' ? 'text-right' : 'text-left'
+              }`}
+            >
+              {headerFooter.header.replace('{PAGE}', '1').replace('{NUMPAGES}', '1')}
+            </div>
+          )}
+
+          {/* Editor */}
+          <div className="flex-1 overflow-hidden">
+            <ReactQuill
+              ref={quillRef}
+              theme="snow"
+              value={editorContent}
+              onChange={handleEditorChange}
+              modules={modules}
+              formats={formats}
+              className="h-full"
+            />
+          </div>
+
+          {/* Footer (if set) */}
+          {headerFooter.footer && (
+            <div
+              className={`px-20 py-3 border-t border-gray-200 bg-gray-50 text-sm text-gray-600 ${
+                headerFooter.footerAlign === 'center' ? 'text-center' :
+                headerFooter.footerAlign === 'right' ? 'text-right' : 'text-left'
+              }`}
+            >
+              {headerFooter.footer.replace('{PAGE}', '1').replace('{NUMPAGES}', '1')}
+            </div>
+          )}
         </div>
       </div>
 

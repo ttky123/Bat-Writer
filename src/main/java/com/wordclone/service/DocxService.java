@@ -215,6 +215,9 @@ public class DocxService {
                             byte[] imageBytes = pictureData.getData();
                             String base64Image = java.util.Base64.getEncoder().encodeToString(imageBytes);
 
+                            System.out.println("📷 Found image: type=" + pictureData.suggestFileExtension() +
+                                             ", size=" + imageBytes.length + " bytes");
+
                             docRun.setImage(true);
                             docRun.setImageData(base64Image);
                             docRun.setImageType(pictureData.suggestFileExtension());

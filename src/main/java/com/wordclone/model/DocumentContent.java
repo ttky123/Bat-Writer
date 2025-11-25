@@ -73,6 +73,7 @@ public class DocumentContent {
         private String backgroundColor;
 
         // Image support
+        @com.fasterxml.jackson.annotation.JsonProperty("image")
         private boolean isImage;  // true if this run contains an image
         private String imageData;  // base64 encoded image data
         private int imageWidth;    // width in EMUs (English Metric Units)

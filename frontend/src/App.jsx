@@ -77,8 +77,8 @@ function App() {
   const handleTableAction = useCallback((action) => {
     if (!tableContextMenu) return;
 
-    const { table, cell } = tableContextMenu;
-    console.log('🔧 Table action:', action, { table, cell });
+    const { table, cell, selectedCells } = tableContextMenu;
+    console.log('🔧 Table action:', action, { table, cell, selectedCells: selectedCells?.length });
 
     if (!table || !cell) {
       console.error('❌ No table or cell found');
@@ -192,8 +192,83 @@ function App() {
           break;
         }
         case 'mergeCells': {
-          alert('Cell merging will be implemented. Please select multiple cells first.');
-          // TODO: Implement cell merging with selection
+          if (!selectedCells || selectedCells.length < 2) {
+            alert('Please select at least 2 cells to merge (use Shift+Click or Ctrl+Click)');
+            break;
+          }
+
+          console.log('🔗 Merging', selectedCells.length, 'cells');
+
+          // Find the bounds of selected cells
+          let minRow = Infinity, maxRow = -1;
+          let minCol = Infinity, maxCol = -1;
+
+          selectedCells.forEach(c => {
+            const rowIdx = c.parentElement.rowIndex;
+            const colIdx = c.cellIndex;
+            minRow = Math.min(minRow, rowIdx);
+            maxRow = Math.max(maxRow, rowIdx);
+            minCol = Math.min(minCol, colIdx);
+            maxCol = Math.max(maxCol, colIdx);
+          });
+
+          console.log('📊 Merge bounds:', { minRow, maxRow, minCol, maxCol });
+
+          // Check if selection is rectangular
+          const expectedCells = (maxRow - minRow + 1) * (maxCol - minCol + 1);
+          if (selectedCells.length !== expectedCells) {
+            alert('Please select a rectangular range of cells to merge');
+            console.log('❌ Not rectangular:', selectedCells.length, 'vs expected', expectedCells);
+            break;
+          }
+
+          // Get the top-left cell (anchor cell)
+          const anchorCell = table.rows[minRow].cells[minCol];
+
+          // Collect all content from selected cells
+          let mergedContent = '';
+          selectedCells.forEach(c => {
+            if (c !== anchorCell && c.textContent.trim()) {
+              mergedContent += (mergedContent ? ' ' : '') + c.textContent.trim();
+            }
+          });
+
+          // Set colspan and rowspan on anchor cell
+          const colspan = maxCol - minCol + 1;
+          const rowspan = maxRow - minRow + 1;
+
+          if (colspan > 1) {
+            anchorCell.setAttribute('colspan', colspan);
+          }
+          if (rowspan > 1) {
+            anchorCell.setAttribute('rowspan', rowspan);
+          }
+
+          // Add merged content to anchor cell if any
+          if (mergedContent) {
+            anchorCell.textContent = (anchorCell.textContent.trim() ? anchorCell.textContent.trim() + ' ' : '') + mergedContent;
+          }
+
+          // Remove other cells (but NOT the anchor cell)
+          // Must remove from bottom-right to top-left to avoid index shifting issues
+          for (let r = maxRow; r >= minRow; r--) {
+            const row = table.rows[r];
+            for (let c = maxCol; c >= minCol; c--) {
+              const cellToRemove = row.cells[c];
+              if (cellToRemove && cellToRemove !== anchorCell) {
+                cellToRemove.remove();
+              }
+            }
+          }
+
+          // Clear cell selection styling
+          selectedCells.forEach(c => {
+            if (c.classList) {
+              c.classList.remove('cell-selected');
+            }
+          });
+
+          console.log('✅ Cells merged into', colspan, 'x', rowspan, 'cell');
           break;
         }
         case 'splitCell': {
@@ -201,15 +276,62 @@ function App() {
           const colspan = parseInt(cell.getAttribute('colspan') || '1');
           const rowspan = parseInt(cell.getAttribute('rowspan') || '1');
 
-          if (colspan > 1 || rowspan > 1) {
-            cell.removeAttribute('colspan');
-            cell.removeAttribute('rowspan');
-            console.log('✅ Cell split - removed colspan/rowspan attributes');
-            alert('Cell split. Note: This is a simplified split - proper split would add new cells.');
-          } else {
+          if (colspan <= 1 && rowspan <= 1) {
             console.log('ℹ️ Cell is not merged');
             alert('This cell is not merged');
+            break;
           }
+
+          const rowIndex = cell.parentElement.rowIndex;
+          const colIndex = cell.cellIndex;
+
+          console.log('🔀 Splitting', colspan, 'x', rowspan, 'cell at row', rowIndex, 'col', colIndex);
+
+          // For horizontal split (colspan > 1)
+          if (colspan > 1) {
+            // Add cells to the right in the same row
+            const row = table.rows[rowIndex];
+            for (let i = 1; i < colspan; i++) {
+              const newCell = row.insertCell(colIndex + i);
+              newCell.style.border = '1px solid #ddd';
+              newCell.style.padding = '8px';
+              newCell.style.minHeight = '30px';
+              newCell.style.minWidth = '50px';
+              newCell.textContent = '\u00A0';
+
+              // If also has rowspan, apply it to new cells
+              if (rowspan > 1) {
+                newCell.setAttribute('rowspan', rowspan);
+              }
+            }
+            cell.removeAttribute('colspan');
+          }
+
+          // For vertical split (rowspan > 1)
+          if (rowspan > 1) {
+            // Add cells below in subsequent rows
+            for (let r = 1; r < rowspan; r++) {
+              const targetRow = table.rows[rowIndex + r];
+              if (targetRow) {
+                // Insert cell at the appropriate position
+                // Account for the original colspan when inserting
+                const insertIndex = colIndex;
+                const cellsToAdd = colspan > 1 ? colspan : 1;
+
+                for (let c = 0; c < cellsToAdd; c++) {
+                  const newCell = targetRow.insertCell(insertIndex + c);
+                  newCell.style.border = '1px solid #ddd';
+                  newCell.style.padding = '8px';
+                  newCell.style.minHeight = '30px';
+                  newCell.style.minWidth = '50px';
+                  newCell.textContent = '\u00A0';
+                }
+              }
+            }
+            cell.removeAttribute('rowspan');
+          }
+
+          console.log('✅ Cell split successfully');
           break;
         }
         case 'deleteTable': {

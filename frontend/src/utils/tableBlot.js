@@ -21,6 +21,75 @@ class TableBlot extends BlockEmbed {
     table.setAttribute('contenteditable', 'true'); // But table itself is editable
     table.classList.add('editable-table');
 
+    // Cell selection state
+    let selectedCells = [];
+    let lastClickedCell = null;
+
+    // Helper to clear all cell selections
+    const clearSelection = () => {
+      selectedCells.forEach(cell => {
+        cell.classList.remove('cell-selected');
+      });
+      selectedCells = [];
+    };
+
+    // Helper to select a range of cells
+    const selectRange = (startCell, endCell) => {
+      const startRow = startCell.parentElement.rowIndex;
+      const startCol = startCell.cellIndex;
+      const endRow = endCell.parentElement.rowIndex;
+      const endCol = endCell.cellIndex;
+
+      const minRow = Math.min(startRow, endRow);
+      const maxRow = Math.max(startRow, endRow);
+      const minCol = Math.min(startCol, endCol);
+      const maxCol = Math.max(startCol, endCol);
+
+      clearSelection();
+      for (let r = minRow; r <= maxRow; r++) {
+        const row = table.rows[r];
+        if (!row) continue;
+        for (let c = minCol; c <= maxCol; c++) {
+          const cell = row.cells[c];
+          if (cell && !selectedCells.includes(cell)) {
+            cell.classList.add('cell-selected');
+            selectedCells.push(cell);
+          }
+        }
+      }
+    };
+
+    // Cell click handler for selection
+    table.addEventListener('mousedown', (e) => {
+      let targetCell = e.target;
+      while (targetCell && targetCell.tagName !== 'TD' && targetCell !== table) {
+        targetCell = targetCell.parentElement;
+      }
+
+      if (targetCell && targetCell.tagName === 'TD') {
+        if (e.ctrlKey || e.metaKey) {
+          // Ctrl+click: toggle cell selection
+          if (selectedCells.includes(targetCell)) {
+            targetCell.classList.remove('cell-selected');
+            selectedCells = selectedCells.filter(c => c !== targetCell);
+          } else {
+            targetCell.classList.add('cell-selected');
+            selectedCells.push(targetCell);
+          }
+          lastClickedCell = targetCell;
+        } else if (e.shiftKey && lastClickedCell) {
+          // Shift+click: select range
+          selectRange(lastClickedCell, targetCell);
+        } else {
+          // Regular click: select single cell
+          clearSelection();
+          targetCell.classList.add('cell-selected');
+          selectedCells = [targetCell];
+          lastClickedCell = targetCell;
+        }
+      }
+    });
+
     // Add context menu handler
     table.addEventListener('contextmenu', (e) => {
       e.preventDefault();
@@ -40,7 +109,8 @@ class TableBlot extends BlockEmbed {
           y: e.clientY,
           table: table,
           cell: targetCell,
-          tableWrapper: node
+          tableWrapper: node,
+          selectedCells: selectedCells.length > 0 ? selectedCells : (targetCell ? [targetCell] : [])
         }
       });
       document.dispatchEvent(event);

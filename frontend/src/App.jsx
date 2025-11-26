@@ -16,6 +16,7 @@ import {
 import StatusBar from './components/StatusBar';
 import FindReplaceDialog from './components/FindReplaceDialog';
 import TableDialog from './components/TableDialog';
+import TableContextMenu from './components/TableContextMenu';
 import ImageDialog from './components/ImageDialog';
 import PageSetupDialog from './components/PageSetupDialog';
 import HeaderFooterDialog from './components/HeaderFooterDialog';
@@ -41,6 +42,7 @@ function App() {
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [showPageSetup, setShowPageSetup] = useState(false);
   const [showHeaderFooter, setShowHeaderFooter] = useState(false);
+  const [tableContextMenu, setTableContextMenu] = useState(null);
   const [pageSettings, setPageSettings] = useState({
     width: 12240,  // A4 width in twips (8.5 inches * 1440)
     height: 15840, // A4 height in twips (11 inches * 1440)
@@ -70,6 +72,123 @@ function App() {
       quill.history.redo();
     }
   }, []);
+
+  // Table editing handlers
+  const handleTableAction = useCallback((action) => {
+    if (!tableContextMenu) return;
+
+    const { table, cell } = tableContextMenu;
+    if (!table || !cell) return;
+
+    try {
+      switch (action) {
+        case 'insertRowAbove': {
+          const rowIndex = cell.parentElement.rowIndex;
+          const newRow = table.insertRow(rowIndex);
+          const colCount = table.rows[0].cells.length;
+          for (let i = 0; i < colCount; i++) {
+            const newCell = newRow.insertCell();
+            newCell.style.border = '1px solid #ddd';
+            newCell.style.padding = '8px';
+            newCell.style.minHeight = '30px';
+            newCell.style.minWidth = '50px';
+            newCell.textContent = '\u00A0';
+          }
+          break;
+        }
+        case 'insertRowBelow': {
+          const rowIndex = cell.parentElement.rowIndex;
+          const newRow = table.insertRow(rowIndex + 1);
+          const colCount = table.rows[0].cells.length;
+          for (let i = 0; i < colCount; i++) {
+            const newCell = newRow.insertCell();
+            newCell.style.border = '1px solid #ddd';
+            newCell.style.padding = '8px';
+            newCell.style.minHeight = '30px';
+            newCell.style.minWidth = '50px';
+            newCell.textContent = '\u00A0';
+          }
+          break;
+        }
+        case 'insertColumnLeft': {
+          const cellIndex = cell.cellIndex;
+          Array.from(table.rows).forEach(row => {
+            const newCell = row.insertCell(cellIndex);
+            newCell.style.border = '1px solid #ddd';
+            newCell.style.padding = '8px';
+            newCell.style.minHeight = '30px';
+            newCell.style.minWidth = '50px';
+            newCell.textContent = '\u00A0';
+          });
+          break;
+        }
+        case 'insertColumnRight': {
+          const cellIndex = cell.cellIndex;
+          Array.from(table.rows).forEach(row => {
+            const newCell = row.insertCell(cellIndex + 1);
+            newCell.style.border = '1px solid #ddd';
+            newCell.style.padding = '8px';
+            newCell.style.minHeight = '30px';
+            newCell.style.minWidth = '50px';
+            newCell.textContent = '\u00A0';
+          });
+          break;
+        }
+        case 'deleteRow': {
+          if (table.rows.length > 1) {
+            const rowIndex = cell.parentElement.rowIndex;
+            table.deleteRow(rowIndex);
+          } else {
+            alert('Cannot delete the last row');
+          }
+          break;
+        }
+        case 'deleteColumn': {
+          if (table.rows[0].cells.length > 1) {
+            const cellIndex = cell.cellIndex;
+            Array.from(table.rows).forEach(row => {
+              row.deleteCell(cellIndex);
+            });
+          } else {
+            alert('Cannot delete the last column');
+          }
+          break;
+        }
+        case 'mergeCells': {
+          alert('Cell merging will be implemented. Please select multiple cells first.');
+          // TODO: Implement cell merging with selection
+          break;
+        }
+        case 'splitCell': {
+          const colspan = parseInt(cell.getAttribute('colspan') || '1');
+          const rowspan = parseInt(cell.getAttribute('rowspan') || '1');
+
+          if (colspan > 1 || rowspan > 1) {
+            cell.setAttribute('colspan', '1');
+            cell.setAttribute('rowspan', '1');
+            alert('Cell split. Note: This is a simplified split - proper split would add new cells.');
+          } else {
+            alert('This cell is not merged');
+          }
+          break;
+        }
+        case 'deleteTable': {
+          if (confirm('Are you sure you want to delete this table?')) {
+            const { tableWrapper } = tableContextMenu;
+            if (tableWrapper && tableWrapper.parentElement) {
+              tableWrapper.remove();
+            }
+          }
+          break;
+        }
+        default:
+          console.log('Unknown table action:', action);
+      }
+    } catch (error) {
+      console.error('Error performing table action:', error);
+      alert('Failed to perform table action: ' + error.message);
+    }
+  }, [tableContextMenu]);
 
   // Start Java backend on mount
   useEffect(() => {
@@ -105,6 +224,24 @@ function App() {
         ipcRenderer.removeListener('app-closing', handleAppClosing);
       };
     }
+  }, []);
+
+  // Table context menu event listener
+  useEffect(() => {
+    const handleTableContextMenu = (e) => {
+      setTableContextMenu({
+        x: e.detail.x,
+        y: e.detail.y,
+        table: e.detail.table,
+        cell: e.detail.cell,
+        tableWrapper: e.detail.tableWrapper
+      });
+    };
+
+    document.addEventListener('table-contextmenu', handleTableContextMenu);
+    return () => {
+      document.removeEventListener('table-contextmenu', handleTableContextMenu);
+    };
   }, []);
 
   // Fix toolbar size dropdown labels on mount
@@ -546,6 +683,13 @@ function App() {
           setHeaderFooter(settings);
           setStatus({ message: 'Header/Footer updated', type: 'success' });
         }}
+      />
+
+      {/* Table Context Menu */}
+      <TableContextMenu
+        position={tableContextMenu}
+        onClose={() => setTableContextMenu(null)}
+        onAction={handleTableAction}
       />
     </div>
   );

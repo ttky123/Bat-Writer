@@ -9,7 +9,8 @@ class TableBlot extends BlockEmbed {
 
   static create(value) {
     const node = super.create(value);
-    node.setAttribute('contenteditable', 'false');
+    node.setAttribute('contenteditable', 'false'); // Container is not editable
+    node.classList.add('table-wrapper');
 
     // Create table HTML
     const table = document.createElement('table');
@@ -17,6 +18,33 @@ class TableBlot extends BlockEmbed {
     table.style.width = '100%';
     table.style.margin = '10px 0';
     table.style.border = '1px solid #ddd';
+    table.setAttribute('contenteditable', 'true'); // But table itself is editable
+    table.classList.add('editable-table');
+
+    // Add context menu handler
+    table.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Find the clicked cell
+      let targetCell = e.target;
+      while (targetCell && targetCell.tagName !== 'TD') {
+        targetCell = targetCell.parentElement;
+      }
+
+      // Dispatch custom event for App to handle
+      const event = new CustomEvent('table-contextmenu', {
+        bubbles: true,
+        detail: {
+          x: e.clientX,
+          y: e.clientY,
+          table: table,
+          cell: targetCell,
+          tableWrapper: node
+        }
+      });
+      document.dispatchEvent(event);
+    });
 
     // If we have full table data, render it
     if (value.tableData && value.tableData.rows) {

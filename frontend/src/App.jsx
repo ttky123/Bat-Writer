@@ -78,14 +78,29 @@ function App() {
     if (!tableContextMenu) return;
 
     const { table, cell } = tableContextMenu;
-    if (!table || !cell) return;
+    console.log('🔧 Table action:', action, { table, cell });
+
+    if (!table || !cell) {
+      console.error('❌ No table or cell found');
+      return;
+    }
 
     try {
       switch (action) {
         case 'insertRowAbove': {
           const rowIndex = cell.parentElement.rowIndex;
+          console.log('📝 Insert row above index:', rowIndex);
           const newRow = table.insertRow(rowIndex);
-          const colCount = table.rows[0].cells.length;
+
+          // Count actual columns (accounting for colspan)
+          const firstRow = table.rows[0];
+          let colCount = 0;
+          for (let i = 0; i < firstRow.cells.length; i++) {
+            const colspan = parseInt(firstRow.cells[i].getAttribute('colspan') || '1');
+            colCount += colspan;
+          }
+
+          console.log('📝 Creating', colCount, 'cells');
           for (let i = 0; i < colCount; i++) {
             const newCell = newRow.insertCell();
             newCell.style.border = '1px solid #ddd';
@@ -94,12 +109,23 @@ function App() {
             newCell.style.minWidth = '50px';
             newCell.textContent = '\u00A0';
           }
+          console.log('✅ Row inserted, total rows:', table.rows.length);
           break;
         }
         case 'insertRowBelow': {
           const rowIndex = cell.parentElement.rowIndex;
+          console.log('📝 Insert row below index:', rowIndex);
           const newRow = table.insertRow(rowIndex + 1);
-          const colCount = table.rows[0].cells.length;
+
+          // Count actual columns (accounting for colspan)
+          const firstRow = table.rows[0];
+          let colCount = 0;
+          for (let i = 0; i < firstRow.cells.length; i++) {
+            const colspan = parseInt(firstRow.cells[i].getAttribute('colspan') || '1');
+            colCount += colspan;
+          }
+
+          console.log('📝 Creating', colCount, 'cells');
           for (let i = 0; i < colCount; i++) {
             const newCell = newRow.insertCell();
             newCell.style.border = '1px solid #ddd';
@@ -108,10 +134,12 @@ function App() {
             newCell.style.minWidth = '50px';
             newCell.textContent = '\u00A0';
           }
+          console.log('✅ Row inserted, total rows:', table.rows.length);
           break;
         }
         case 'insertColumnLeft': {
           const cellIndex = cell.cellIndex;
+          console.log('📝 Insert column at index:', cellIndex);
           Array.from(table.rows).forEach(row => {
             const newCell = row.insertCell(cellIndex);
             newCell.style.border = '1px solid #ddd';
@@ -120,10 +148,12 @@ function App() {
             newCell.style.minWidth = '50px';
             newCell.textContent = '\u00A0';
           });
+          console.log('✅ Column inserted');
           break;
         }
         case 'insertColumnRight': {
           const cellIndex = cell.cellIndex;
+          console.log('📝 Insert column at index:', cellIndex + 1);
           Array.from(table.rows).forEach(row => {
             const newCell = row.insertCell(cellIndex + 1);
             newCell.style.border = '1px solid #ddd';
@@ -132,12 +162,15 @@ function App() {
             newCell.style.minWidth = '50px';
             newCell.textContent = '\u00A0';
           });
+          console.log('✅ Column inserted');
           break;
         }
         case 'deleteRow': {
           if (table.rows.length > 1) {
             const rowIndex = cell.parentElement.rowIndex;
+            console.log('🗑️ Deleting row at index:', rowIndex);
             table.deleteRow(rowIndex);
+            console.log('✅ Row deleted, total rows:', table.rows.length);
           } else {
             alert('Cannot delete the last row');
           }
@@ -146,9 +179,13 @@ function App() {
         case 'deleteColumn': {
           if (table.rows[0].cells.length > 1) {
             const cellIndex = cell.cellIndex;
+            console.log('🗑️ Deleting column at index:', cellIndex);
             Array.from(table.rows).forEach(row => {
-              row.deleteCell(cellIndex);
+              if (row.cells[cellIndex]) {
+                row.deleteCell(cellIndex);
+              }
             });
+            console.log('✅ Column deleted');
           } else {
             alert('Cannot delete the last column');
           }
@@ -160,14 +197,17 @@ function App() {
           break;
         }
         case 'splitCell': {
+          console.log('🔀 Splitting cell, current colspan:', cell.getAttribute('colspan'), 'rowspan:', cell.getAttribute('rowspan'));
           const colspan = parseInt(cell.getAttribute('colspan') || '1');
           const rowspan = parseInt(cell.getAttribute('rowspan') || '1');
 
           if (colspan > 1 || rowspan > 1) {
-            cell.setAttribute('colspan', '1');
-            cell.setAttribute('rowspan', '1');
+            cell.removeAttribute('colspan');
+            cell.removeAttribute('rowspan');
+            console.log('✅ Cell split - removed colspan/rowspan attributes');
             alert('Cell split. Note: This is a simplified split - proper split would add new cells.');
           } else {
+            console.log('ℹ️ Cell is not merged');
             alert('This cell is not merged');
           }
           break;
@@ -175,8 +215,10 @@ function App() {
         case 'deleteTable': {
           if (confirm('Are you sure you want to delete this table?')) {
             const { tableWrapper } = tableContextMenu;
+            console.log('🗑️ Deleting table');
             if (tableWrapper && tableWrapper.parentElement) {
               tableWrapper.remove();
+              console.log('✅ Table deleted');
             }
           }
           break;
@@ -185,7 +227,7 @@ function App() {
           console.log('Unknown table action:', action);
       }
     } catch (error) {
-      console.error('Error performing table action:', error);
+      console.error('❌ Error performing table action:', error);
       alert('Failed to perform table action: ' + error.message);
     }
   }, [tableContextMenu]);

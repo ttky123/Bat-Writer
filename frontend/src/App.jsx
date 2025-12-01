@@ -461,24 +461,64 @@ function App() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       // Ctrl+F or Cmd+F - Find
-      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f' && !e.shiftKey) {
         e.preventDefault();
         setShowFindReplace(true);
       }
       // Ctrl+H or Cmd+H - Find & Replace
-      if ((e.ctrlKey || e.metaKey) && e.key === 'h') {
+      else if ((e.ctrlKey || e.metaKey) && e.key === 'h' && !e.shiftKey) {
         e.preventDefault();
         setShowFindReplace(true);
       }
-      // Escape - Close Find & Replace
-      if (e.key === 'Escape' && showFindReplace) {
-        setShowFindReplace(false);
+      // Ctrl+S or Cmd+S - Save
+      else if ((e.ctrlKey || e.metaKey) && e.key === 's' && !e.shiftKey) {
+        e.preventDefault();
+        handleSaveFile();
+      }
+      // Ctrl+O or Cmd+O - Open
+      else if ((e.ctrlKey || e.metaKey) && e.key === 'o' && !e.shiftKey) {
+        e.preventDefault();
+        handleOpenFile();
+      }
+      // Ctrl+N or Cmd+N - New Document
+      else if ((e.ctrlKey || e.metaKey) && e.key === 'n' && !e.shiftKey) {
+        e.preventDefault();
+        handleNewDocument();
+      }
+      // Ctrl+Shift+T - Insert Table
+      else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'T') {
+        e.preventDefault();
+        setShowTableDialog(true);
+      }
+      // Ctrl+Shift+I - Insert Image
+      else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'I') {
+        e.preventDefault();
+        setShowImageDialog(true);
+      }
+      // Ctrl+Shift+P - Page Setup
+      else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'P') {
+        e.preventDefault();
+        setShowPageSetup(true);
+      }
+      // Ctrl+Shift+H - Header/Footer
+      else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'H') {
+        e.preventDefault();
+        setShowHeaderFooter(true);
+      }
+      // Escape - Close dialogs
+      else if (e.key === 'Escape') {
+        if (showFindReplace) setShowFindReplace(false);
+        else if (showTableDialog) setShowTableDialog(false);
+        else if (showImageDialog) setShowImageDialog(false);
+        else if (showPageSetup) setShowPageSetup(false);
+        else if (showHeaderFooter) setShowHeaderFooter(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showFindReplace]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showFindReplace, showTableDialog, showImageDialog, showPageSetup, showHeaderFooter]);
 
   const startBackend = async () => {
     try {

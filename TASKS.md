@@ -113,16 +113,18 @@
 
 ## Phase 4: Advanced Features ✅ (완료 - 100%)
 
-### 4.1 Tables ✅ (프론트엔드 UI 완료)
+### 4.1 Tables ✅ (완료)
 - [x] 테이블 삽입 (행/열 지정) - DOCX read/write 완료
-- [x] 셀 병합 (Merge cells) - colspan 완전 지원, rowspan 부분 지원
-- [ ] 셀 분할 (Split cells) - POI 제약으로 미구현
+- [x] 셀 병합 (Merge cells) - colspan/rowspan 완전 지원, 다중 셀 선택 병합
+- [x] 셀 분할 (Split cells) - colspan/rowspan 완전 복원, 프론트엔드 구현 완료
 - [x] 행/열 추가/삭제 - 우클릭 컨텍스트 메뉴로 구현
 - [x] 테이블 스타일 (테두리, 색상) - 기본 borderWidth, borderColor 지원
 - [x] 셀 내부 텍스트 포맷팅 - 전체 formatting 지원 (nested paragraphs)
 - [x] 테이블 삽입 다이얼로그 - TableDialog.jsx (행/열 선택, 프리뷰)
 - [x] Table ↔ DOCX 완전한 변환 - IBodyElement 사용, 완전한 round-trip 지원
 - [x] 테이블 삭제 - 컨텍스트 메뉴에서 지원
+- [x] 셀 선택 하이라이팅 - Excel 스타일 (클릭, Ctrl+클릭, Shift+클릭)
+- [x] 셀 편집 - contenteditable, 직접 타이핑 가능
 
 ### 4.2 Images ✅ (프론트엔드 UI 완료)
 - [x] 이미지 삽입 다이얼로그 - ImageDialog.jsx (파일 업로드/URL 입력)
@@ -271,6 +273,16 @@
 - Java 프로세스 시작 오버헤드 (~3초)
 
 ### Recent Improvements
+**2025-12-01 (Phase 4 테이블 편집 완성):**
+- ✅ **수직 셀 병합 (rowspan)** - DOCX vMerge 속성 읽기, 2-pass 알고리즘 구현
+- ✅ **셀 선택 하이라이팅** - Excel 스타일 (파란 테두리, 배경색, 호버 효과)
+- ✅ **다중 셀 선택** - 클릭, Ctrl+클릭, Shift+클릭 지원
+- ✅ **셀 병합 기능** - 직사각형 영역 병합, 내용 결합, colspan/rowspan 자동 설정
+- ✅ **셀 분할 기능** - 병합된 셀 완전 복원, 새 셀 자동 생성
+- ✅ **셀 편집** - contenteditable로 직접 타이핑, 표 컨텍스트 메뉴
+- ✅ **표 편집 완성** - 행/열 추가/삭제, 셀 병합/분할, 표 삭제
+- ✅ **이미지 표시 개선** - 표 셀 내 이미지 렌더링, EMU → 픽셀 변환
+
 **2025-11-23 (Phase 4 프론트엔드 UI 완료):**
 - ✅ **테이블 삽입 UI** - TableDialog.jsx (행/열 선택, 프리뷰, 우클릭 컨텍스트 메뉴)
 - ✅ **이미지 삽입 UI** - ImageDialog.jsx (파일 업로드, URL 입력, 크기 조정, 비율 유지)

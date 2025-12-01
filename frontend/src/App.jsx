@@ -36,6 +36,8 @@ function App() {
   const [currentFileName, setCurrentFileName] = useState('Untitled.docx');
   const [status, setStatus] = useState({ message: 'Starting...', type: 'loading' });
   const [wordCount, setWordCount] = useState({ words: 0, chars: 0 });
+  const [selection, setSelection] = useState(null);
+  const [cursorPosition, setCursorPosition] = useState({ line: 1, column: 1 });
   const [backendReady, setBackendReady] = useState(false);
   const [showFindReplace, setShowFindReplace] = useState(false);
   const [showTableDialog, setShowTableDialog] = useState(false);
@@ -457,6 +459,44 @@ function App() {
     }
   }, []);
 
+  // Track selection and cursor position
+  useEffect(() => {
+    if (quillRef.current) {
+      const quill = quillRef.current.getEditor();
+
+      const handleSelectionChange = (range) => {
+        if (range) {
+          if (range.length > 0) {
+            // Text is selected
+            const selectedText = quill.getText(range.index, range.length);
+            setSelection({ length: selectedText.length, text: selectedText });
+          } else {
+            // Just cursor position
+            setSelection(null);
+          }
+
+          // Calculate line and column
+          const lines = quill.getLines(0, range.index + 1);
+          const lineNumber = lines.length;
+
+          // Calculate column by getting text from start of current line to cursor
+          const [currentLine, offset] = quill.getLine(range.index);
+          const lineStart = range.index - offset;
+          const lineText = quill.getText(lineStart, offset);
+          const column = lineText.length + 1;
+
+          setCursorPosition({ line: lineNumber, column: column });
+        }
+      };
+
+      quill.on('selection-change', handleSelectionChange);
+
+      return () => {
+        quill.off('selection-change', handleSelectionChange);
+      };
+    }
+  }, []);
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -844,7 +884,12 @@ function App() {
       </div>
 
       {/* Status Bar */}
-      <StatusBar status={status} wordCount={wordCount} />
+      <StatusBar
+        status={status}
+        wordCount={wordCount}
+        selection={selection}
+        cursorPosition={cursorPosition}
+      />
 
       {/* Find & Replace Dialog */}
       <FindReplaceDialog

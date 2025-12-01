@@ -1,7 +1,7 @@
 import React from 'react';
 import { CheckCircle, AlertCircle, Info, Loader } from 'lucide-react';
 
-const StatusBar = ({ status, wordCount }) => {
+const StatusBar = ({ status, wordCount, selection, cursorPosition }) => {
   const getStatusIcon = () => {
     switch (status.type) {
       case 'success':
@@ -35,9 +35,24 @@ const StatusBar = ({ status, wordCount }) => {
           {getStatusIcon()}
           <span>{status.message}</span>
         </div>
-        <div className="flex items-center gap-6 text-gray-600">
-          <span>Words: <strong className="text-gray-900">{wordCount.words}</strong></span>
-          <span>Characters: <strong className="text-gray-900">{wordCount.chars}</strong></span>
+        <div className="flex items-center gap-4 text-gray-600">
+          {selection && selection.length > 0 && (
+            <span className="text-blue-600 font-medium">
+              Selected: <strong>{selection.length}</strong> chars
+            </span>
+          )}
+          {cursorPosition && (
+            <span>
+              Ln: <strong className="text-gray-900">{cursorPosition.line}</strong>,
+              Col: <strong className="text-gray-900">{cursorPosition.column}</strong>
+            </span>
+          )}
+          <span className="border-l border-gray-300 pl-4">
+            Words: <strong className="text-gray-900">{wordCount.words}</strong>
+          </span>
+          <span>
+            Characters: <strong className="text-gray-900">{wordCount.chars}</strong>
+          </span>
         </div>
       </div>
     </footer>

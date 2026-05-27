@@ -12,8 +12,10 @@ import {
   Image,
   Settings,
   PanelTop,
-  Flame
+  Flame,
+  FilePlus
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import StatusBar from './components/StatusBar';
 import FindReplaceDialog from './components/FindReplaceDialog';
 import TableDialog from './components/TableDialog';
@@ -23,6 +25,7 @@ import PageSetupDialog from './components/PageSetupDialog';
 import HeaderFooterDialog from './components/HeaderFooterDialog';
 import ScaryModeDialog from './components/ScaryModeDialog';
 import ScaryModeWarning from './components/ScaryModeWarning';
+import Button from './components/ui/Button';
 import docxService from './services/docxService';
 import { htmlToDocumentContent, documentContentToHtml, documentContentToDelta } from './utils/docxConverter';
 import { registerCustomFormats, fontSizes, addClipboardMatcher } from './utils/quillCustomFormats';
@@ -837,140 +840,159 @@ function App() {
   ];
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
-      {/* Header */}
-      <header className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-4 shadow-lg relative z-40">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <FileText size={28} />
-            <h1 className="text-2xl font-bold">Word Clone</h1>
-            <span className="text-blue-200 text-sm">| {currentFileName}</span>
-            {!backendReady && (
-              <span className="text-yellow-300 text-xs flex items-center gap-1">
-                <AlertCircle size={14} /> Backend starting...
-              </span>
-            )}
-          </div>
-
-          <div className="flex gap-2 flex-wrap items-center">
-            {/* Undo/Redo Buttons */}
-            <div className="flex gap-1 border-r border-blue-400 pr-2">
-              <button
-                onClick={handleUndo}
-                className="flex items-center justify-center bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-400 transition-all duration-200"
-                title="Undo (Ctrl+Z)"
-              >
-                <Undo2 size={16} />
-              </button>
-              <button
-                onClick={handleRedo}
-                className="flex items-center justify-center bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-400 transition-all duration-200"
-                title="Redo (Ctrl+Y)"
-              >
-                <Redo2 size={16} />
-              </button>
+    <div className="h-screen flex flex-col bg-gradient-to-br from-gray-50 to-slate-50">
+      {/* Clean Header - Scrivener Style */}
+      <motion.header
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white border-b border-gray-200 shadow-sm relative z-40"
+      >
+        {/* Title Bar */}
+        <div className="px-6 py-3 border-b border-gray-100">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <FileText size={20} className="text-gray-700" />
+              <h1 className="text-lg font-semibold text-gray-800">Word Clone</h1>
+              <span className="text-gray-400 text-sm">•</span>
+              <span className="text-gray-600 text-sm font-medium">{currentFileName}</span>
+              {!backendReady && (
+                <span className="text-amber-600 text-xs flex items-center gap-1 bg-amber-50 px-2 py-1 rounded">
+                  <AlertCircle size={12} /> Starting...
+                </span>
+              )}
             </div>
 
-            {/* Find & Replace Button */}
-            <button
-              onClick={() => setShowFindReplace(!showFindReplace)}
-              className={`flex items-center justify-center p-2 rounded-lg transition-all duration-200 ${
-                showFindReplace
-                  ? 'bg-yellow-400 text-yellow-900 hover:bg-yellow-300'
-                  : 'bg-white text-blue-600 hover:bg-blue-50'
-              }`}
-              title="Find & Replace (Ctrl+F)"
-            >
-              <Search size={16} />
-            </button>
-
-            {/* Insert Table Button */}
-            <button
-              onClick={() => setShowTableDialog(true)}
-              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
-              title="Insert Table"
-            >
-              <Table size={16} />
-            </button>
-
-            {/* Insert Image Button */}
-            <button
-              onClick={() => setShowImageDialog(true)}
-              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
-              title="Insert Image"
-            >
-              <Image size={16} />
-            </button>
-
-            {/* Page Setup Button */}
-            <button
-              onClick={() => setShowPageSetup(true)}
-              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
-              title="Page Setup"
-            >
-              <Settings size={16} />
-            </button>
-
-            {/* Header/Footer Button */}
-            <button
-              onClick={() => setShowHeaderFooter(true)}
-              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200"
-              title="Header & Footer"
-            >
-              <PanelTop size={16} />
-            </button>
-
-            {/* Scary Mode Button */}
-            <button
-              onClick={() => scaryModeActive ? stopScaryMode() : setShowScaryMode(true)}
-              className={`flex items-center justify-center p-2 rounded-lg transition-all duration-200 ${
-                scaryModeActive
-                  ? 'bg-red-500 text-white hover:bg-red-600 animate-pulse'
-                  : 'bg-orange-500 text-white hover:bg-orange-600'
-              }`}
-              title={scaryModeActive ? "Stop Scary Mode" : "Scary Mode"}
-            >
-              <Flame size={16} className={scaryModeActive ? 'animate-bounce' : ''} />
-            </button>
-
-            {/* Separator */}
-            <div className="border-l border-blue-400 h-6 mx-1" />
-
-            <button
-              onClick={handleNewDocument}
-              disabled={!backendReady}
-              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="New Document"
-            >
-              <FileText size={16} />
-            </button>
-            <button
-              onClick={handleOpenFile}
-              disabled={!backendReady}
-              className="flex items-center justify-center bg-white text-blue-600 p-2 rounded-lg hover:bg-blue-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Open File"
-            >
-              <FolderOpen size={16} />
-            </button>
-            <button
-              onClick={handleSaveFile}
-              disabled={!backendReady}
-              className="flex items-center justify-center bg-green-500 text-white p-2 rounded-lg hover:bg-green-600 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Save File"
-            >
-              <Save size={16} />
-            </button>
+            {/* File Operations */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleNewDocument}
+                disabled={!backendReady}
+                icon={FilePlus}
+                title="New Document"
+              >
+                New
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleOpenFile}
+                disabled={!backendReady}
+                icon={FolderOpen}
+                title="Open File"
+              >
+                Open
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSaveFile}
+                disabled={!backendReady}
+                icon={Save}
+                title="Save File"
+              >
+                Save
+              </Button>
+            </div>
           </div>
         </div>
-      </header>
 
-      {/* Editor */}
-      <div className="flex-1 overflow-hidden p-6">
-        <div className="h-full bg-white rounded-xl shadow-xl overflow-hidden border border-gray-200 flex flex-col">
-          {/* Header (if set) */}
+        {/* Toolbar */}
+        <div className="px-6 py-2">
+          <div className="flex items-center justify-between">
+            {/* Left: Edit Tools */}
+            <div className="flex items-center gap-1">
+              <Button
+                variant="icon"
+                onClick={handleUndo}
+                title="Undo (Ctrl+Z)"
+              >
+                <Undo2 size={18} />
+              </Button>
+              <Button
+                variant="icon"
+                onClick={handleRedo}
+                title="Redo (Ctrl+Y)"
+              >
+                <Redo2 size={18} />
+              </Button>
+
+              <div className="w-px h-6 bg-gray-200 mx-2" />
+
+              <Button
+                variant={showFindReplace ? "primary" : "icon"}
+                onClick={() => setShowFindReplace(!showFindReplace)}
+                title="Find & Replace (Ctrl+F)"
+              >
+                <Search size={18} />
+              </Button>
+            </div>
+
+            {/* Center: Insert Tools */}
+            <div className="flex items-center gap-1">
+              <Button
+                variant="icon"
+                onClick={() => setShowTableDialog(true)}
+                title="Insert Table"
+              >
+                <Table size={18} />
+              </Button>
+              <Button
+                variant="icon"
+                onClick={() => setShowImageDialog(true)}
+                title="Insert Image"
+              >
+                <Image size={18} />
+              </Button>
+            </div>
+
+            {/* Right: Document Tools */}
+            <div className="flex items-center gap-1">
+              <Button
+                variant="icon"
+                onClick={() => setShowPageSetup(true)}
+                title="Page Setup"
+              >
+                <Settings size={18} />
+              </Button>
+              <Button
+                variant="icon"
+                onClick={() => setShowHeaderFooter(true)}
+                title="Header & Footer"
+              >
+                <PanelTop size={18} />
+              </Button>
+
+              <div className="w-px h-6 bg-gray-200 mx-2" />
+
+              <Button
+                variant={scaryModeActive ? "danger" : "warning"}
+                size="sm"
+                onClick={() => scaryModeActive ? stopScaryMode() : setShowScaryMode(true)}
+                icon={Flame}
+                title={scaryModeActive ? "Stop Scary Mode" : "Scary Mode"}
+                className={scaryModeActive ? "animate-pulse" : ""}
+              >
+                {scaryModeActive ? "STOP" : "Scary"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </motion.header>
+
+      {/* Editor - Clean Focus on Writing */}
+      <div className="flex-1 overflow-hidden px-8 py-6">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3 }}
+          className="h-full bg-white rounded-lg shadow-sm overflow-hidden border border-gray-200 flex flex-col"
+        >
+          {/* Document Header (if set) */}
           {headerFooter.header && (
             <div
-              className={`px-20 py-3 border-b border-gray-200 bg-gray-50 text-sm text-gray-600 ${
+              className={`px-20 py-3 border-b border-gray-100 bg-gradient-to-b from-gray-50 to-white text-sm text-gray-600 ${
                 headerFooter.headerAlign === 'center' ? 'text-center' :
                 headerFooter.headerAlign === 'right' ? 'text-right' : 'text-left'
               }`}
@@ -988,14 +1010,14 @@ function App() {
               onChange={handleEditorChange}
               modules={modules}
               formats={formats}
-              className="h-full"
+              className="h-full quill-clean"
             />
           </div>
 
-          {/* Footer (if set) */}
+          {/* Document Footer (if set) */}
           {headerFooter.footer && (
             <div
-              className={`px-20 py-3 border-t border-gray-200 bg-gray-50 text-sm text-gray-600 ${
+              className={`px-20 py-3 border-t border-gray-100 bg-gradient-to-t from-gray-50 to-white text-sm text-gray-600 ${
                 headerFooter.footerAlign === 'center' ? 'text-center' :
                 headerFooter.footerAlign === 'right' ? 'text-right' : 'text-left'
               }`}
@@ -1003,7 +1025,7 @@ function App() {
               {headerFooter.footer.replace('{PAGE}', '1').replace('{NUMPAGES}', '1')}
             </div>
           )}
-        </div>
+        </motion.div>
       </div>
 
       {/* Status Bar */}

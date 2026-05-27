@@ -11,7 +11,8 @@ import {
   Table,
   Image,
   Settings,
-  PanelTop
+  PanelTop,
+  Flame
 } from 'lucide-react';
 import StatusBar from './components/StatusBar';
 import FindReplaceDialog from './components/FindReplaceDialog';
@@ -20,6 +21,8 @@ import TableContextMenu from './components/TableContextMenu';
 import ImageDialog from './components/ImageDialog';
 import PageSetupDialog from './components/PageSetupDialog';
 import HeaderFooterDialog from './components/HeaderFooterDialog';
+import ScaryModeDialog from './components/ScaryModeDialog';
+import ScaryModeWarning from './components/ScaryModeWarning';
 import docxService from './services/docxService';
 import { htmlToDocumentContent, documentContentToHtml, documentContentToDelta } from './utils/docxConverter';
 import { registerCustomFormats, fontSizes, addClipboardMatcher } from './utils/quillCustomFormats';
@@ -44,7 +47,16 @@ function App() {
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [showPageSetup, setShowPageSetup] = useState(false);
   const [showHeaderFooter, setShowHeaderFooter] = useState(false);
+  const [showScaryMode, setShowScaryMode] = useState(false);
   const [tableContextMenu, setTableContextMenu] = useState(null);
+
+  // Scary Mode state
+  const [scaryModeActive, setScaryModeActive] = useState(false);
+  const [scaryModeTimeLeft, setScaryModeTimeLeft] = useState(0); // total session time left
+  const [scaryModeIdleTime, setScaryModeIdleTime] = useState(0); // time since last typing
+  const [scaryModeSettings, setScaryModeSettings] = useState(null);
+  const scaryModeTimerRef = useRef(null);
+  const scaryModeIdleTimerRef = useRef(null);
   const [pageSettings, setPageSettings] = useState({
     width: 12240,  // A4 width in twips (8.5 inches * 1440)
     height: 15840, // A4 height in twips (11 inches * 1440)
@@ -355,6 +367,104 @@ function App() {
       alert('Failed to perform table action: ' + error.message);
     }
   }, [tableContextMenu]);
+
+  // Scary Mode handlers
+  const startScaryMode = useCallback((settings) => {
+    console.log('🔥 Starting Scary Mode:', settings);
+    setScaryModeActive(true);
+    setScaryModeSettings(settings);
+    setScaryModeTimeLeft(settings.sessionDuration);
+    setScaryModeIdleTime(0);
+
+    // Start session timer
+    scaryModeTimerRef.current = setInterval(() => {
+      setScaryModeTimeLeft(prev => {
+        if (prev <= 1) {
+          stopScaryMode(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    // Start idle timer
+    scaryModeIdleTimerRef.current = setInterval(() => {
+      setScaryModeIdleTime(prev => {
+        const newTime = prev + 1;
+        if (newTime >= settings.idleTimeout) {
+          deleteAllContent();
+          return 0;
+        }
+        return newTime;
+      });
+    }, 1000);
+
+    setStatus({ message: '🔥 Scary Mode ACTIVE! Keep typing!', type: 'error' });
+  }, []);
+
+  const stopScaryMode = useCallback((showMessage = true) => {
+    console.log('🛑 Stopping Scary Mode');
+    setScaryModeActive(false);
+    setScaryModeSettings(null);
+    setScaryModeTimeLeft(0);
+    setScaryModeIdleTime(0);
+
+    if (scaryModeTimerRef.current) {
+      clearInterval(scaryModeTimerRef.current);
+      scaryModeTimerRef.current = null;
+    }
+    if (scaryModeIdleTimerRef.current) {
+      clearInterval(scaryModeIdleTimerRef.current);
+      scaryModeIdleTimerRef.current = null;
+    }
+
+    if (showMessage) {
+      setStatus({ message: '✅ Scary Mode ended. Your text is safe!', type: 'success' });
+    }
+  }, []);
+
+  const resetIdleTimer = useCallback(() => {
+    if (scaryModeActive) {
+      setScaryModeIdleTime(0);
+    }
+  }, [scaryModeActive]);
+
+  const deleteAllContent = useCallback(() => {
+    console.log('💀 DELETING ALL CONTENT!');
+    if (quillRef.current) {
+      const quill = quillRef.current.getEditor();
+      quill.setText('');
+      setEditorContent('');
+      updateWordCount('');
+    }
+    stopScaryMode(false);
+    setStatus({ message: '💀 Time\'s up! All content deleted.', type: 'error' });
+  }, []);
+
+  // Track text changes in Scary Mode
+  useEffect(() => {
+    if (scaryModeActive && quillRef.current) {
+      const quill = quillRef.current.getEditor();
+
+      const handleTextChange = () => {
+        resetIdleTimer();
+      };
+
+      quill.on('text-change', handleTextChange);
+
+      return () => {
+        quill.off('text-change', handleTextChange);
+      };
+    }
+  }, [scaryModeActive, resetIdleTimer]);
+
+  // Cleanup Scary Mode on unmount
+  useEffect(() => {
+    return () => {
+      if (scaryModeTimerRef.current) clearInterval(scaryModeTimerRef.current);
+      if (scaryModeIdleTimerRef.current) clearInterval(scaryModeIdleTimerRef.current);
+    };
+  }, []);
 
   // Start Java backend on mount
   useEffect(() => {
@@ -810,6 +920,19 @@ function App() {
               <PanelTop size={16} />
             </button>
 
+            {/* Scary Mode Button */}
+            <button
+              onClick={() => scaryModeActive ? stopScaryMode() : setShowScaryMode(true)}
+              className={`flex items-center justify-center p-2 rounded-lg transition-all duration-200 ${
+                scaryModeActive
+                  ? 'bg-red-500 text-white hover:bg-red-600 animate-pulse'
+                  : 'bg-orange-500 text-white hover:bg-orange-600'
+              }`}
+              title={scaryModeActive ? "Stop Scary Mode" : "Scary Mode"}
+            >
+              <Flame size={16} className={scaryModeActive ? 'animate-bounce' : ''} />
+            </button>
+
             {/* Separator */}
             <div className="border-l border-blue-400 h-6 mx-1" />
 
@@ -940,6 +1063,53 @@ function App() {
         onClose={() => setTableContextMenu(null)}
         onAction={handleTableAction}
       />
+
+      {/* Scary Mode Dialog */}
+      <ScaryModeDialog
+        isOpen={showScaryMode}
+        onClose={() => setShowScaryMode(false)}
+        onStart={startScaryMode}
+      />
+
+      {/* Scary Mode Timer Overlay */}
+      {scaryModeActive && scaryModeSettings && (
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-gradient-to-r from-red-600 to-orange-600 text-white px-6 py-4 rounded-2xl shadow-2xl border-4 border-red-400">
+          <div className="flex items-center gap-6">
+            <div className="text-center">
+              <div className="text-xs font-medium mb-1">SESSION TIME</div>
+              <div className="text-3xl font-black">
+                {Math.floor(scaryModeTimeLeft / 60)}:{(scaryModeTimeLeft % 60).toString().padStart(2, '0')}
+              </div>
+            </div>
+            <div className="border-l-2 border-red-400 h-12" />
+            <div className="text-center">
+              <div className="text-xs font-medium mb-1">IDLE TIME</div>
+              <div className={`text-3xl font-black ${
+                scaryModeIdleTime >= scaryModeSettings.idleTimeout - 3
+                  ? 'text-yellow-300 animate-pulse'
+                  : ''
+              }`}>
+                {scaryModeIdleTime} / {scaryModeSettings.idleTimeout}s
+              </div>
+            </div>
+            <div className="border-l-2 border-red-400 h-12" />
+            <button
+              onClick={() => stopScaryMode()}
+              className="bg-white text-red-600 px-4 py-2 rounded-lg font-bold hover:bg-gray-100 transition-all"
+            >
+              STOP
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Scary Mode Warning */}
+      {scaryModeActive && scaryModeSettings && (
+        <ScaryModeWarning
+          secondsRemaining={scaryModeSettings.idleTimeout - scaryModeIdleTime}
+          onKeepWriting={resetIdleTimer}
+        />
+      )}
     </div>
   );
 }

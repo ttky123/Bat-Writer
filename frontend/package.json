@@ -1,7 +1,8 @@
 {
-  "name": "word-clone-frontend",
+  "name": "word-clone",
   "version": "1.0.0",
-  "description": "Modern DOCX editor frontend",
+  "description": "Professional DOCX editor with modern UI - inspired by Scrivener",
+  "author": "Word Clone Team",
   "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
@@ -9,14 +10,21 @@
     "preview": "vite preview",
     "electron": "electron .",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "electron:build": "vite build && electron-builder"
+    "electron:build": "vite build && electron-builder",
+    "build:win": "vite build && electron-builder --win",
+    "build:mac": "vite build && electron-builder --mac",
+    "build:linux": "vite build && electron-builder --linux",
+    "build:all": "vite build && electron-builder -mwl"
   },
   "dependencies": {
     "axios": "^1.6.2",
     "lucide-react": "^0.294.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-quill": "^2.0.0"
+    "react-quill": "^2.0.0",
+    "framer-motion": "^11.0.0",
+    "@headlessui/react": "^1.7.18",
+    "@heroicons/react": "^2.1.1"
   },
   "devDependencies": {
     "@types/react": "^18.2.43",
@@ -34,21 +42,90 @@
   "build": {
     "appId": "com.wordclone.app",
     "productName": "Word Clone",
+    "copyright": "Copyright © 2024 Word Clone Team",
     "files": [
       "dist/**/*",
-      "electron/**/*"
+      "electron/**/*",
+      "node_modules/**/*"
     ],
     "directories": {
-      "buildResources": "build"
+      "buildResources": "build",
+      "output": "release"
     },
     "mac": {
-      "target": "dmg"
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "darkModeSupport": true,
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "dmg": {
+      "title": "${productName} ${version}",
+      "icon": "build/icon.icns",
+      "background": "build/background.png",
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 190,
+          "type": "file"
+        },
+        {
+          "x": 400,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "win": {
-      "target": "nsis"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64", "ia32"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "publisherName": "Word Clone Team",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Word Clone",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeader": "build/installerHeader.bmp",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "license": "LICENSE.txt"
     },
     "linux": {
-      "target": "AppImage"
+      "target": ["AppImage", "deb", "rpm"],
+      "icon": "build/icons",
+      "category": "Office",
+      "synopsis": "Professional DOCX Editor",
+      "description": "A modern, clean DOCX editor with Scrivener-inspired UI"
     }
   }
 }

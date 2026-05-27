@@ -1,8 +1,0 @@
-{
-  "dependencies_to_add": {
-    "framer-motion": "^11.0.0",
-    "@headlessui/react": "^1.7.18",
-    "@heroicons/react": "^2.1.1"
-  },
-  "install_command": "npm install framer-motion @headlessui/react @heroicons/react"
-}

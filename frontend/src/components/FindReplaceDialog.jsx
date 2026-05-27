@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Replace, X, ChevronUp, ChevronDown, CaseSensitive, Regex } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import Button from './ui/Button';
+import Card from './ui/Card';
+import Badge from './ui/Badge';
 
 const FindReplaceDialog = ({ isOpen, onClose, quillRef }) => {
   const [findText, setFindText] = useState('');
@@ -191,134 +195,163 @@ const FindReplaceDialog = ({ isOpen, onClose, quillRef }) => {
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed top-20 right-6 bg-white rounded-lg shadow-2xl border border-gray-200 z-50 w-96">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
-        <div className="flex items-center gap-2 text-gray-700 font-medium">
-          <Search size={18} />
-          <span>Find & Replace</span>
-        </div>
-        <button
-          onClick={onClose}
-          className="text-gray-500 hover:text-gray-700 transition-colors"
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0, x: 100, y: -20 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          exit={{ opacity: 0, x: 100, y: -20 }}
+          transition={{ type: "spring", stiffness: 300, damping: 30 }}
+          className="fixed top-20 right-6 bg-white rounded-xl shadow-2xl border-2 border-gray-200 z-50 w-96 overflow-hidden"
         >
-          <X size={20} />
-        </button>
-      </div>
-
-      {/* Body */}
-      <div className="p-4 space-y-4">
-        {/* Find Input */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-600">Find</label>
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <input
-                ref={findInputRef}
-                type="text"
-                value={findText}
-                onChange={(e) => {
-                  setFindText(e.target.value);
-                  setCurrentMatch(0);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder="Search text..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-              {totalMatches > 0 && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
-                  {currentMatch + 1}/{totalMatches}
-                </span>
-              )}
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-4 border-b-2 border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+            <div className="flex items-center gap-2 text-blue-900 font-bold">
+              <Search size={20} />
+              <span>Find & Replace</span>
             </div>
-            <button
-              onClick={findPrevious}
-              disabled={totalMatches === 0}
-              className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              title="Previous (Shift+Enter)"
+            <motion.button
+              whileHover={{ scale: 1.1, rotate: 90 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={onClose}
+              className="text-gray-500 hover:text-gray-700 transition-colors p-1 rounded-lg hover:bg-white/50"
             >
-              <ChevronUp size={18} />
-            </button>
-            <button
-              onClick={findNext}
-              disabled={totalMatches === 0}
-              className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              title="Next (Enter)"
-            >
-              <ChevronDown size={18} />
-            </button>
+              <X size={20} />
+            </motion.button>
           </div>
-        </div>
 
-        {/* Replace Input */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-600">Replace with</label>
-          <input
-            type="text"
-            value={replaceText}
-            onChange={(e) => setReplaceText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Replace text..."
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+          {/* Body */}
+          <div className="p-5 space-y-4 bg-gradient-to-br from-white to-gray-50">
+            {/* Find Input */}
+            <div className="space-y-2">
+              <label className="text-sm font-bold text-gray-700">Find</label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <input
+                    ref={findInputRef}
+                    type="text"
+                    value={findText}
+                    onChange={(e) => {
+                      setFindText(e.target.value);
+                      setCurrentMatch(0);
+                    }}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Search text..."
+                    className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-medium pr-16"
+                  />
+                  {totalMatches > 0 && (
+                    <Badge
+                      variant="primary"
+                      size="sm"
+                      className="absolute right-2 top-1/2 -translate-y-1/2"
+                    >
+                      {currentMatch + 1}/{totalMatches}
+                    </Badge>
+                  )}
+                </div>
+                <Button
+                  variant="icon"
+                  onClick={findPrevious}
+                  disabled={totalMatches === 0}
+                  title="Previous (Shift+Enter)"
+                >
+                  <ChevronUp size={18} />
+                </Button>
+                <Button
+                  variant="icon"
+                  onClick={findNext}
+                  disabled={totalMatches === 0}
+                  title="Next (Enter)"
+                >
+                  <ChevronDown size={18} />
+                </Button>
+              </div>
+            </div>
 
-        {/* Options */}
-        <div className="flex gap-4">
-          <button
-            onClick={() => setMatchCase(!matchCase)}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm transition-colors ${
-              matchCase
-                ? 'bg-blue-100 text-blue-700 border border-blue-300'
-                : 'bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200'
-            }`}
-            title="Match Case"
-          >
-            <CaseSensitive size={16} />
-            <span>Aa</span>
-          </button>
-          <button
-            onClick={() => setUseRegex(!useRegex)}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm transition-colors ${
-              useRegex
-                ? 'bg-blue-100 text-blue-700 border border-blue-300'
-                : 'bg-gray-100 text-gray-600 border border-gray-200 hover:bg-gray-200'
-            }`}
-            title="Use Regular Expression"
-          >
-            <Regex size={16} />
-            <span>.*</span>
-          </button>
-        </div>
+            {/* Replace Input */}
+            <div className="space-y-2">
+              <label className="text-sm font-bold text-gray-700">Replace with</label>
+              <input
+                type="text"
+                value={replaceText}
+                onChange={(e) => setReplaceText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Replace text..."
+                className="w-full px-4 py-2.5 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-medium"
+              />
+            </div>
 
-        {/* Action Buttons */}
-        <div className="flex gap-2 pt-2">
-          <button
-            onClick={handleReplace}
-            disabled={totalMatches === 0}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <Replace size={16} />
-            Replace
-          </button>
-          <button
-            onClick={handleReplaceAll}
-            disabled={totalMatches === 0}
-            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            Replace All ({totalMatches})
-          </button>
-        </div>
+            {/* Options */}
+            <div className="flex gap-3">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setMatchCase(!matchCase)}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all border-2 ${
+                  matchCase
+                    ? 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white border-blue-600 shadow-md'
+                    : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+                }`}
+                title="Match Case"
+              >
+                <CaseSensitive size={16} />
+                <span>Match Case</span>
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setUseRegex(!useRegex)}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all border-2 ${
+                  useRegex
+                    ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white border-purple-600 shadow-md'
+                    : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+                }`}
+                title="Use Regular Expression"
+              >
+                <Regex size={16} />
+                <span>Regex</span>
+              </motion.button>
+            </div>
 
-        {/* Status */}
-        {findText && totalMatches === 0 && (
-          <p className="text-sm text-red-500 text-center">No matches found</p>
-        )}
-      </div>
-    </div>
+            {/* Action Buttons */}
+            <div className="flex flex-col gap-2 pt-2">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={handleReplace}
+                disabled={totalMatches === 0}
+                icon={Replace}
+                className="w-full"
+              >
+                Replace
+              </Button>
+              <Button
+                variant="success"
+                size="md"
+                onClick={handleReplaceAll}
+                disabled={totalMatches === 0}
+                className="w-full font-bold"
+              >
+                Replace All {totalMatches > 0 && `(${totalMatches})`}
+              </Button>
+            </div>
+
+            {/* Status */}
+            {findText && totalMatches === 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <Card className="bg-gradient-to-br from-red-50 to-orange-50 border-red-200 text-center">
+                  <p className="text-sm text-red-700 font-medium">❌ No matches found</p>
+                </Card>
+              </motion.div>
+            )}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

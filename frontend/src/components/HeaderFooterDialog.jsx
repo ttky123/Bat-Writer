@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, FileText, AlignLeft, AlignCenter, AlignRight, Hash } from 'lucide-react';
+import { FileText, AlignLeft, AlignCenter, AlignRight, Hash, Calendar, FileType } from 'lucide-react';
+import { motion } from 'framer-motion';
+import Modal from './ui/Modal';
+import Button from './ui/Button';
+import Card from './ui/Card';
 
 const HeaderFooterDialog = ({ isOpen, onClose, headerFooter, onApply }) => {
   const [activeTab, setActiveTab] = useState('header');
@@ -59,195 +63,227 @@ const HeaderFooterDialog = ({ isOpen, onClose, headerFooter, onApply }) => {
     }
   };
 
-  if (!isOpen) return null;
-
   const currentText = activeTab === 'header' ? headerText : footerText;
   const setCurrentText = activeTab === 'header' ? setHeaderText : setFooterText;
   const currentAlign = activeTab === 'header' ? headerAlign : footerAlign;
   const setCurrentAlign = activeTab === 'header' ? setHeaderAlign : setFooterAlign;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl shadow-2xl w-[550px]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <div className="flex items-center gap-2 text-gray-700 font-semibold">
-            <FileText size={20} />
-            <span>Header & Footer</span>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Header & Footer"
+      description="Add headers and footers to your document"
+      size="lg"
+    >
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="space-y-6"
+      >
         {/* Tabs */}
-        <div className="flex border-b border-gray-200">
-          <button
+        <div className="flex gap-3">
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => setActiveTab('header')}
-            className={`flex-1 px-4 py-3 transition-colors ${
+            className={`flex-1 px-4 py-3 rounded-lg border-2 transition-all font-medium ${
               activeTab === 'header'
-                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-500'
-                : 'text-gray-600 hover:bg-gray-50'
+                ? 'bg-blue-50 text-blue-600 border-blue-500 shadow-sm'
+                : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
             }`}
           >
             Header
-          </button>
-          <button
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => setActiveTab('footer')}
-            className={`flex-1 px-4 py-3 transition-colors ${
+            className={`flex-1 px-4 py-3 rounded-lg border-2 transition-all font-medium ${
               activeTab === 'footer'
-                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-500'
-                : 'text-gray-600 hover:bg-gray-50'
+                ? 'bg-blue-50 text-blue-600 border-blue-500 shadow-sm'
+                : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
             }`}
           >
             Footer
-          </button>
+          </motion.button>
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-4">
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-4"
+        >
           {/* Text Input */}
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-2">
+            <label className="block text-sm font-bold text-gray-700 mb-3">
               {activeTab === 'header' ? 'Header' : 'Footer'} Text
             </label>
             <textarea
               value={currentText}
               onChange={(e) => setCurrentText(e.target.value)}
               placeholder={`Enter ${activeTab} text...`}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 h-24 resize-none"
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent h-24 resize-none font-medium"
             />
           </div>
 
           {/* Insert Buttons */}
-          <div>
-            <label className="block text-sm font-medium text-gray-600 mb-2">
-              Insert
+          <Card className="bg-gradient-to-br from-purple-50 to-pink-50 border-purple-200">
+            <label className="block text-sm font-bold text-purple-900 mb-3">
+              Quick Insert
             </label>
-            <div className="flex gap-2">
-              <button
+            <div className="flex gap-2 flex-wrap">
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={insertPageNumber}
-                className="flex items-center gap-1 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm transition-colors"
-                title="Insert page number"
+                icon={Hash}
+                className="bg-white border-2 border-purple-200 hover:bg-purple-50"
               >
-                <Hash size={14} />
                 Page #
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={insertTotalPages}
-                className="flex items-center gap-1 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm transition-colors"
-                title="Insert total pages"
+                icon={FileType}
+                className="bg-white border-2 border-purple-200 hover:bg-purple-50"
               >
-                <Hash size={14} />
                 Total Pages
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={insertDate}
-                className="flex items-center gap-1 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm transition-colors"
-                title="Insert current date"
+                icon={Calendar}
+                className="bg-white border-2 border-purple-200 hover:bg-purple-50"
               >
                 Date
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
 
           {/* Alignment */}
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-2">
-              Alignment
+            <label className="block text-sm font-bold text-gray-700 mb-3">
+              Text Alignment
             </label>
             <div className="flex gap-2">
-              <button
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => setCurrentAlign('left')}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg border-2 transition-colors ${
+                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-all ${
                   currentAlign === 'left'
-                    ? 'border-blue-500 bg-blue-50 text-blue-600'
+                    ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 shadow-sm'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
                 <AlignLeft size={18} />
-                Left
-              </button>
-              <button
+                <span className="font-medium">Left</span>
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => setCurrentAlign('center')}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg border-2 transition-colors ${
+                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-all ${
                   currentAlign === 'center'
-                    ? 'border-blue-500 bg-blue-50 text-blue-600'
+                    ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 shadow-sm'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
                 <AlignCenter size={18} />
-                Center
-              </button>
-              <button
+                <span className="font-medium">Center</span>
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => setCurrentAlign('right')}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg border-2 transition-colors ${
+                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-all ${
                   currentAlign === 'right'
-                    ? 'border-blue-500 bg-blue-50 text-blue-600'
+                    ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 shadow-sm'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
                 <AlignRight size={18} />
-                Right
-              </button>
+                <span className="font-medium">Right</span>
+              </motion.button>
             </div>
           </div>
 
           {/* Preview */}
-          <div>
-            <label className="block text-sm font-medium text-gray-600 mb-2">
+          <Card className="bg-gradient-to-br from-gray-50 to-slate-50 border-gray-300">
+            <label className="block text-sm font-bold text-gray-700 mb-3">
               Preview
             </label>
-            <div className="border border-gray-200 rounded-lg bg-gray-50 overflow-hidden">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="border-2 border-gray-200 rounded-lg bg-white overflow-hidden shadow-inner"
+            >
               {/* Header Preview */}
-              <div
-                className={`px-4 py-2 border-b border-dashed border-gray-300 text-sm text-gray-600 bg-white ${
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className={`px-4 py-3 border-b-2 border-dashed border-blue-200 text-sm text-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 ${
                   headerAlign === 'center' ? 'text-center' :
                   headerAlign === 'right' ? 'text-right' : 'text-left'
                 }`}
               >
-                {headerText || <span className="text-gray-400 italic">Header</span>}
-              </div>
+                {headerText || <span className="text-gray-400 italic">Header will appear here</span>}
+              </motion.div>
 
               {/* Content Area */}
-              <div className="h-20 flex items-center justify-center">
-                <span className="text-gray-400 text-sm">Document Content</span>
+              <div className="h-24 flex items-center justify-center bg-gradient-to-br from-gray-50 to-white">
+                <span className="text-gray-400 text-sm italic">Document Content</span>
               </div>
 
               {/* Footer Preview */}
-              <div
-                className={`px-4 py-2 border-t border-dashed border-gray-300 text-sm text-gray-600 bg-white ${
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className={`px-4 py-3 border-t-2 border-dashed border-blue-200 text-sm text-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 ${
                   footerAlign === 'center' ? 'text-center' :
                   footerAlign === 'right' ? 'text-right' : 'text-left'
                 }`}
               >
-                {footerText || <span className="text-gray-400 italic">Footer</span>}
-              </div>
-            </div>
-          </div>
-        </div>
+                {footerText || <span className="text-gray-400 italic">Footer will appear here</span>}
+              </motion.div>
+            </motion.div>
+          </Card>
+        </motion.div>
 
-        {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
-          <button
+        {/* Actions */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="flex gap-3 pt-2"
+        >
+          <Button
+            variant="secondary"
+            size="lg"
             onClick={onClose}
-            className="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+            className="flex-1"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
             onClick={handleApply}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
+            icon={FileText}
+            className="flex-1"
           >
-            <FileText size={16} />
-            Apply
-          </button>
-        </div>
-      </div>
-    </div>
+            Apply Settings
+          </Button>
+        </motion.div>
+      </motion.div>
+    </Modal>
   );
 };
 

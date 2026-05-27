@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, FileText, RotateCw } from 'lucide-react';
+import { FileText, RotateCw, Maximize, Minimize } from 'lucide-react';
+import { motion } from 'framer-motion';
+import Modal from './ui/Modal';
+import Button from './ui/Button';
+import Card from './ui/Card';
 
 // Page size presets (in inches)
 const PAGE_SIZES = {
@@ -106,237 +110,266 @@ const PageSetupDialog = ({ isOpen, onClose, pageSettings, onApply }) => {
     onClose();
   };
 
-  if (!isOpen) return null;
-
   // Calculate preview dimensions
   const previewScale = 0.5;
   const previewWidth = (orientation === 'landscape' ? customHeight : customWidth) * 20 * previewScale;
   const previewHeight = (orientation === 'landscape' ? customWidth : customHeight) * 20 * previewScale;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl shadow-2xl w-[550px]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <div className="flex items-center gap-2 text-gray-700 font-semibold">
-            <FileText size={20} />
-            <span>Page Setup</span>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Page Setup"
+      description="Configure your document's page size and margins"
+      size="lg"
+    >
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="grid grid-cols-2 gap-6"
+      >
+        {/* Left Column - Settings */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="space-y-4"
+        >
+          {/* Page Size */}
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-3">
+              Page Size
+            </label>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(e.target.value)}
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-medium bg-white"
+            >
+              {Object.entries(PAGE_SIZES).map(([key, size]) => (
+                <option key={key} value={key}>
+                  {size.name} {size.width && `(${size.width}" x ${size.height}")`}
+                </option>
+              ))}
+            </select>
           </div>
-          <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
 
-        {/* Body */}
-        <div className="p-6">
-          <div className="grid grid-cols-2 gap-6">
-            {/* Left Column - Settings */}
-            <div className="space-y-4">
-              {/* Page Size */}
+          {/* Custom Dimensions */}
+          {pageSize === 'custom' && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="grid grid-cols-2 gap-3"
+            >
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-2">
-                  Page Size
-                </label>
-                <select
-                  value={pageSize}
-                  onChange={(e) => setPageSize(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {Object.entries(PAGE_SIZES).map(([key, size]) => (
-                    <option key={key} value={key}>
-                      {size.name} {size.width && `(${size.width}" x ${size.height}")`}
-                    </option>
-                  ))}
-                </select>
+                <label className="block text-xs text-gray-600 font-medium mb-1">Width (inches)</label>
+                <input
+                  type="number"
+                  value={customWidth}
+                  onChange={(e) => setCustomWidth(parseFloat(e.target.value) || 0)}
+                  step="0.1"
+                  min="1"
+                  max="50"
+                  className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
               </div>
-
-              {/* Custom Dimensions */}
-              {pageSize === 'custom' && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-500 mb-1">Width (inches)</label>
-                    <input
-                      type="number"
-                      value={customWidth}
-                      onChange={(e) => setCustomWidth(parseFloat(e.target.value) || 0)}
-                      step="0.1"
-                      min="1"
-                      max="50"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-500 mb-1">Height (inches)</label>
-                    <input
-                      type="number"
-                      value={customHeight}
-                      onChange={(e) => setCustomHeight(parseFloat(e.target.value) || 0)}
-                      step="0.1"
-                      min="1"
-                      max="50"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Orientation */}
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-2">
-                  Orientation
-                </label>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setOrientation('portrait')}
-                    className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-colors ${
-                      orientation === 'portrait'
-                        ? 'border-blue-500 bg-blue-50 text-blue-600'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="w-4 h-6 border-2 border-current rounded-sm" />
-                    Portrait
-                  </button>
-                  <button
-                    onClick={() => setOrientation('landscape')}
-                    className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-colors ${
-                      orientation === 'landscape'
-                        ? 'border-blue-500 bg-blue-50 text-blue-600'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <div className="w-6 h-4 border-2 border-current rounded-sm" />
-                    Landscape
-                  </button>
-                </div>
+                <label className="block text-xs text-gray-600 font-medium mb-1">Height (inches)</label>
+                <input
+                  type="number"
+                  value={customHeight}
+                  onChange={(e) => setCustomHeight(parseFloat(e.target.value) || 0)}
+                  step="0.1"
+                  min="1"
+                  max="50"
+                  className="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
               </div>
+            </motion.div>
+          )}
 
-              {/* Margins */}
+          {/* Orientation */}
+          <div>
+            <label className="block text-sm font-bold text-gray-700 mb-3">
+              Orientation
+            </label>
+            <div className="flex gap-3">
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setOrientation('portrait')}
+                className={`flex-1 flex flex-col items-center justify-center gap-2 px-4 py-4 rounded-lg border-2 transition-all ${
+                  orientation === 'portrait'
+                    ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 shadow-sm'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <Minimize size={24} className="rotate-90" />
+                <span className="font-medium">Portrait</span>
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setOrientation('landscape')}
+                className={`flex-1 flex flex-col items-center justify-center gap-2 px-4 py-4 rounded-lg border-2 transition-all ${
+                  orientation === 'landscape'
+                    ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 shadow-sm'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <Maximize size={24} />
+                <span className="font-medium">Landscape</span>
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Margins */}
+          <Card className="bg-gradient-to-br from-orange-50 to-amber-50 border-orange-200">
+            <label className="block text-sm font-bold text-orange-900 mb-3">
+              Margins (inches)
+            </label>
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-2">
-                  Margins (inches)
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-500 mb-1">Top</label>
-                    <input
-                      type="number"
-                      value={margins.top}
-                      onChange={(e) => setMargins({ ...margins, top: parseFloat(e.target.value) || 0 })}
-                      step="0.1"
-                      min="0"
-                      max="5"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-500 mb-1">Bottom</label>
-                    <input
-                      type="number"
-                      value={margins.bottom}
-                      onChange={(e) => setMargins({ ...margins, bottom: parseFloat(e.target.value) || 0 })}
-                      step="0.1"
-                      min="0"
-                      max="5"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-500 mb-1">Left</label>
-                    <input
-                      type="number"
-                      value={margins.left}
-                      onChange={(e) => setMargins({ ...margins, left: parseFloat(e.target.value) || 0 })}
-                      step="0.1"
-                      min="0"
-                      max="5"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-500 mb-1">Right</label>
-                    <input
-                      type="number"
-                      value={margins.right}
-                      onChange={(e) => setMargins({ ...margins, right: parseFloat(e.target.value) || 0 })}
-                      step="0.1"
-                      min="0"
-                      max="5"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
+                <label className="block text-xs text-orange-600 font-medium mb-1">Top</label>
+                <input
+                  type="number"
+                  value={margins.top}
+                  onChange={(e) => setMargins({ ...margins, top: parseFloat(e.target.value) || 0 })}
+                  step="0.1"
+                  min="0"
+                  max="5"
+                  className="w-full px-3 py-2 border-2 border-orange-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-orange-600 font-medium mb-1">Bottom</label>
+                <input
+                  type="number"
+                  value={margins.bottom}
+                  onChange={(e) => setMargins({ ...margins, bottom: parseFloat(e.target.value) || 0 })}
+                  step="0.1"
+                  min="0"
+                  max="5"
+                  className="w-full px-3 py-2 border-2 border-orange-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-orange-600 font-medium mb-1">Left</label>
+                <input
+                  type="number"
+                  value={margins.left}
+                  onChange={(e) => setMargins({ ...margins, left: parseFloat(e.target.value) || 0 })}
+                  step="0.1"
+                  min="0"
+                  max="5"
+                  className="w-full px-3 py-2 border-2 border-orange-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-orange-600 font-medium mb-1">Right</label>
+                <input
+                  type="number"
+                  value={margins.right}
+                  onChange={(e) => setMargins({ ...margins, right: parseFloat(e.target.value) || 0 })}
+                  step="0.1"
+                  min="0"
+                  max="5"
+                  className="w-full px-3 py-2 border-2 border-orange-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                />
               </div>
             </div>
+          </Card>
+        </motion.div>
 
-            {/* Right Column - Preview */}
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-2">
-                Preview
-              </label>
-              <div className="border border-gray-200 rounded-lg bg-gray-100 p-4 flex items-center justify-center h-64">
-                <div
-                  className="bg-white shadow-lg relative"
+        {/* Right Column - Preview */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+        >
+          <Card className="bg-gradient-to-br from-gray-50 to-slate-50 border-gray-300 h-full flex flex-col">
+            <label className="block text-sm font-bold text-gray-700 mb-3">
+              Preview
+            </label>
+            <div className="flex-1 flex items-center justify-center">
+              <motion.div
+                key={`${orientation}-${customWidth}-${customHeight}`}
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="bg-white shadow-2xl relative border-2 border-gray-200"
+                style={{
+                  width: `${previewWidth}px`,
+                  height: `${previewHeight}px`,
+                  maxWidth: '100%',
+                  maxHeight: '280px'
+                }}
+              >
+                {/* Margin indicators */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="absolute border-2 border-dashed border-blue-400"
                   style={{
-                    width: `${previewWidth}px`,
-                    height: `${previewHeight}px`,
-                    maxWidth: '100%',
-                    maxHeight: '200px'
+                    top: `${margins.top * 10 * previewScale}px`,
+                    bottom: `${margins.bottom * 10 * previewScale}px`,
+                    left: `${margins.left * 10 * previewScale}px`,
+                    right: `${margins.right * 10 * previewScale}px`
+                  }}
+                />
+                {/* Content lines */}
+                <div
+                  className="absolute flex flex-col gap-1"
+                  style={{
+                    top: `${(margins.top * 10 + 5) * previewScale}px`,
+                    left: `${(margins.left * 10 + 5) * previewScale}px`,
+                    right: `${(margins.right * 10 + 5) * previewScale}px`
                   }}
                 >
-                  {/* Margin indicators */}
-                  <div
-                    className="absolute border border-dashed border-blue-300"
-                    style={{
-                      top: `${margins.top * 10 * previewScale}px`,
-                      bottom: `${margins.bottom * 10 * previewScale}px`,
-                      left: `${margins.left * 10 * previewScale}px`,
-                      right: `${margins.right * 10 * previewScale}px`
-                    }}
-                  />
-                  {/* Content lines */}
-                  <div
-                    className="absolute flex flex-col gap-1"
-                    style={{
-                      top: `${(margins.top * 10 + 5) * previewScale}px`,
-                      left: `${(margins.left * 10 + 5) * previewScale}px`,
-                      right: `${(margins.right * 10 + 5) * previewScale}px`
-                    }}
-                  >
-                    {[...Array(5)].map((_, i) => (
-                      <div key={i} className="h-1 bg-gray-300 rounded" style={{ width: `${80 - i * 10}%` }} />
-                    ))}
-                  </div>
+                  {[...Array(5)].map((_, i) => (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.3 + i * 0.05 }}
+                      className="h-1 bg-gradient-to-r from-gray-400 to-gray-200 rounded"
+                      style={{ width: `${80 - i * 10}%` }}
+                    />
+                  ))}
                 </div>
-              </div>
-              <p className="text-sm text-gray-500 text-center mt-2">
-                {(orientation === 'landscape' ? customHeight : customWidth).toFixed(2)}" x {(orientation === 'landscape' ? customWidth : customHeight).toFixed(2)}"
-              </p>
+              </motion.div>
             </div>
-          </div>
-        </div>
+            <p className="text-sm text-gray-600 text-center mt-3 font-medium">
+              {(orientation === 'landscape' ? customHeight : customWidth).toFixed(2)}" × {(orientation === 'landscape' ? customWidth : customHeight).toFixed(2)}"
+            </p>
+          </Card>
+        </motion.div>
+      </motion.div>
 
-        {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleApply}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
-          >
-            <FileText size={16} />
-            Apply
-          </button>
-        </div>
-      </div>
-    </div>
+      {/* Actions */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.4 }}
+        className="flex gap-3 mt-6"
+      >
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={onClose}
+          className="flex-1"
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={handleApply}
+          icon={FileText}
+          className="flex-1"
+        >
+          Apply Settings
+        </Button>
+      </motion.div>
+    </Modal>
   );
 };
 

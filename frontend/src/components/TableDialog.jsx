@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import { X, Table, Plus, Minus } from 'lucide-react';
+import { Table, Plus, Minus, Grid } from 'lucide-react';
+import { motion } from 'framer-motion';
+import Modal from './ui/Modal';
+import Button from './ui/Button';
+import Card from './ui/Card';
 
 const TableDialog = ({ isOpen, onClose, quillRef }) => {
   const [rows, setRows] = useState(3);
@@ -28,149 +32,168 @@ const TableDialog = ({ isOpen, onClose, quillRef }) => {
     setCols(3);
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-      onClick={(e) => {
-        // Close on backdrop click
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Insert Table"
+      description="Configure the size of your table"
+      size="md"
     >
-      <div className="bg-white rounded-xl shadow-2xl w-96" onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <div className="flex items-center gap-2 text-gray-700 font-semibold">
-            <Table size={20} />
-            <span>Insert Table</span>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 transition-colors"
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-6"
+      >
+        {/* Row/Column inputs */}
+        <div className="grid grid-cols-2 gap-4">
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 }}
           >
-            <X size={20} />
-          </button>
+            <label className="block text-sm font-bold text-gray-700 mb-3">
+              Rows
+            </label>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="icon"
+                onClick={() => setRows(Math.max(1, rows - 1))}
+                disabled={rows <= 1}
+              >
+                <Minus size={16} />
+              </Button>
+              <input
+                type="number"
+                value={rows}
+                onChange={(e) => setRows(Math.max(1, Math.min(20, parseInt(e.target.value) || 1)))}
+                className="w-20 text-center px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-bold text-lg"
+                min="1"
+                max="20"
+              />
+              <Button
+                variant="icon"
+                onClick={() => setRows(Math.min(20, rows + 1))}
+                disabled={rows >= 20}
+              >
+                <Plus size={16} />
+              </Button>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 }}
+          >
+            <label className="block text-sm font-bold text-gray-700 mb-3">
+              Columns
+            </label>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="icon"
+                onClick={() => setCols(Math.max(1, cols - 1))}
+                disabled={cols <= 1}
+              >
+                <Minus size={16} />
+              </Button>
+              <input
+                type="number"
+                value={cols}
+                onChange={(e) => setCols(Math.max(1, Math.min(10, parseInt(e.target.value) || 1)))}
+                className="w-20 text-center px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-bold text-lg"
+                min="1"
+                max="10"
+              />
+              <Button
+                variant="icon"
+                onClick={() => setCols(Math.min(10, cols + 1))}
+                disabled={cols >= 10}
+              >
+                <Plus size={16} />
+              </Button>
+            </div>
+          </motion.div>
         </div>
 
-        {/* Body */}
-        <div className="p-6 space-y-6">
-          {/* Row/Column inputs */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-2">
-                Rows
+        {/* Preview */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2 }}
+        >
+          <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
+            <div className="flex items-center gap-2 mb-3">
+              <Grid size={18} className="text-blue-600" />
+              <label className="text-sm font-bold text-blue-900">
+                Preview
               </label>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setRows(Math.max(1, rows - 1))}
-                  className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100"
-                  type="button"
-                >
-                  <Minus size={16} />
-                </button>
-                <input
-                  type="number"
-                  value={rows}
-                  onChange={(e) => setRows(Math.max(1, Math.min(20, parseInt(e.target.value) || 1)))}
-                  className="w-16 text-center px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  min="1"
-                  max="20"
-                />
-                <button
-                  onClick={() => setRows(Math.min(20, rows + 1))}
-                  className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100"
-                  type="button"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
             </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-2">
-                Columns
-              </label>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCols(Math.max(1, cols - 1))}
-                  className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100"
-                  type="button"
-                >
-                  <Minus size={16} />
-                </button>
-                <input
-                  type="number"
-                  value={cols}
-                  onChange={(e) => setCols(Math.max(1, Math.min(10, parseInt(e.target.value) || 1)))}
-                  className="w-16 text-center px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  min="1"
-                  max="10"
-                />
-                <button
-                  onClick={() => setCols(Math.min(10, cols + 1))}
-                  className="p-2 border border-gray-300 rounded-lg hover:bg-gray-100"
-                  type="button"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Preview */}
-          <div>
-            <label className="block text-sm font-medium text-gray-600 mb-2">
-              Preview
-            </label>
-            <div className="border border-gray-200 rounded-lg p-4 bg-gray-50 overflow-auto max-h-48">
-              <table className="border-collapse">
+            <div className="border border-blue-200 rounded-lg p-4 bg-white overflow-auto max-h-48">
+              <table className="border-collapse mx-auto">
                 <tbody>
                   {Array.from({ length: Math.min(rows, 5) }).map((_, i) => (
-                    <tr key={i}>
+                    <motion.tr
+                      key={i}
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.05 }}
+                    >
                       {Array.from({ length: Math.min(cols, 5) }).map((_, j) => (
-                        <td
+                        <motion.td
                           key={j}
-                          className="border border-gray-400 w-8 h-8 bg-white"
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: (i * cols + j) * 0.02 }}
+                          className="border-2 border-blue-400 w-10 h-10 bg-white hover:bg-blue-50 transition-colors"
                         />
                       ))}
-                      {cols > 5 && <td className="px-2 text-gray-400">...</td>}
-                    </tr>
+                      {cols > 5 && <td className="px-2 text-blue-400">...</td>}
+                    </motion.tr>
                   ))}
                   {rows > 5 && (
                     <tr>
-                      <td colSpan={Math.min(cols, 5) + (cols > 5 ? 1 : 0)} className="text-center text-gray-400 py-1">
+                      <td colSpan={Math.min(cols, 5) + (cols > 5 ? 1 : 0)} className="text-center text-blue-400 py-1">
                         ...
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
-              <p className="text-sm text-gray-500 mt-2">{rows} x {cols} table</p>
+              <p className="text-sm text-blue-600 mt-3 text-center font-medium">
+                {rows} row{rows > 1 ? 's' : ''} × {cols} column{cols > 1 ? 's' : ''}
+              </p>
             </div>
-          </div>
-        </div>
+          </Card>
+        </motion.div>
 
-        {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
-          <button
+        {/* Actions */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="flex gap-3 pt-2"
+        >
+          <Button
+            variant="secondary"
+            size="lg"
             onClick={onClose}
-            className="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
-            type="button"
+            className="flex-1"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
             onClick={handleInsertTable}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
-            type="button"
+            icon={Table}
+            className="flex-1"
           >
-            <Table size={16} />
             Insert Table
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </motion.div>
+      </motion.div>
+    </Modal>
   );
 };
 

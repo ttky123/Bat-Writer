@@ -1,5 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Image, Upload, Link, AlignLeft, AlignCenter, AlignRight, Maximize2 } from 'lucide-react';
+import { Image, Upload, Link, Maximize2, ImagePlus } from 'lucide-react';
+import { motion } from 'framer-motion';
+import Modal from './ui/Modal';
+import Button from './ui/Button';
+import Card from './ui/Card';
+import Badge from './ui/Badge';
 
 const ImageDialog = ({ isOpen, onClose, quillRef }) => {
   const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'url'
@@ -108,168 +113,193 @@ const ImageDialog = ({ isOpen, onClose, quillRef }) => {
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl shadow-2xl w-[500px]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <div className="flex items-center gap-2 text-gray-700 font-semibold">
-            <Image size={20} />
-            <span>Insert Image</span>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Insert Image"
+      description="Upload a file or provide an image URL"
+      size="md"
+    >
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="space-y-6"
+      >
         {/* Tabs */}
-        <div className="flex border-b border-gray-200">
-          <button
+        <div className="flex gap-3">
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => setActiveTab('upload')}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-all ${
               activeTab === 'upload'
-                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-500'
-                : 'text-gray-600 hover:bg-gray-50'
+                ? 'bg-blue-50 text-blue-600 border-blue-500 shadow-sm'
+                : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
             }`}
           >
             <Upload size={18} />
-            Upload File
-          </button>
-          <button
+            <span className="font-medium">Upload File</span>
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             onClick={() => setActiveTab('url')}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 transition-all ${
               activeTab === 'url'
-                ? 'bg-blue-50 text-blue-600 border-b-2 border-blue-500'
-                : 'text-gray-600 hover:bg-gray-50'
+                ? 'bg-blue-50 text-blue-600 border-blue-500 shadow-sm'
+                : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
             }`}
           >
             <Link size={18} />
-            From URL
-          </button>
+            <span className="font-medium">From URL</span>
+          </motion.button>
         </div>
 
-        {/* Body */}
-        <div className="p-6 space-y-4">
-          {/* Upload Tab */}
-          {activeTab === 'upload' && (
-            <div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 hover:bg-blue-50 transition-colors"
-              >
-                <Upload size={32} className="mx-auto text-gray-400 mb-2" />
-                <p className="text-gray-600">Click to select an image</p>
-                <p className="text-sm text-gray-400 mt-1">PNG, JPG, GIF, BMP supported</p>
-              </button>
-            </div>
-          )}
+        {/* Upload Tab */}
+        {activeTab === 'upload' && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <motion.button
+              whileHover={{ scale: 1.01, borderColor: '#3b82f6' }}
+              whileTap={{ scale: 0.99 }}
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full border-2 border-dashed border-gray-300 rounded-xl p-10 text-center hover:bg-gradient-to-br hover:from-blue-50 hover:to-indigo-50 transition-all"
+            >
+              <Upload size={48} className="mx-auto text-blue-500 mb-3" />
+              <p className="text-gray-700 font-medium mb-1">Click to select an image</p>
+              <div className="flex items-center justify-center gap-2 mt-2">
+                <Badge variant="info" size="sm">PNG</Badge>
+                <Badge variant="info" size="sm">JPG</Badge>
+                <Badge variant="info" size="sm">GIF</Badge>
+                <Badge variant="info" size="sm">BMP</Badge>
+              </div>
+            </motion.button>
+          </motion.div>
+        )}
 
-          {/* URL Tab */}
-          {activeTab === 'url' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-2">
-                Image URL
+        {/* URL Tab */}
+        {activeTab === 'url' && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <label className="block text-sm font-bold text-gray-700 mb-3">
+              Image URL
+            </label>
+            <input
+              type="url"
+              value={imageUrl}
+              onChange={(e) => handleUrlChange(e.target.value)}
+              placeholder="https://example.com/image.jpg"
+              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </motion.div>
+        )}
+
+        {/* Preview */}
+        {imagePreview && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="space-y-4"
+          >
+            <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
+              <label className="block text-sm font-bold text-green-900 mb-3">
+                Preview
               </label>
-              <input
-                type="url"
-                value={imageUrl}
-                onChange={(e) => handleUrlChange(e.target.value)}
-                placeholder="https://example.com/image.jpg"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          )}
+              <div className="border-2 border-green-200 rounded-lg p-4 bg-white flex items-center justify-center max-h-56 overflow-hidden">
+                <motion.img
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  src={imagePreview}
+                  alt="Preview"
+                  className="max-w-full max-h-48 object-contain rounded"
+                />
+              </div>
+            </Card>
 
-          {/* Preview */}
-          {imagePreview && (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-2">
-                  Preview
-                </label>
-                <div className="border border-gray-200 rounded-lg p-4 bg-gray-50 flex items-center justify-center max-h-48 overflow-hidden">
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="max-w-full max-h-40 object-contain"
+            {/* Size Controls */}
+            <Card className="bg-gradient-to-br from-purple-50 to-pink-50 border-purple-200">
+              <label className="block text-sm font-bold text-purple-900 mb-3">
+                Size (pixels)
+              </label>
+              <div className="flex items-center gap-3">
+                <div className="flex-1">
+                  <label className="text-xs text-purple-600 font-medium mb-1 block">Width</label>
+                  <input
+                    type="number"
+                    value={imageWidth}
+                    onChange={(e) => handleWidthChange(e.target.value)}
+                    className="w-full px-3 py-2 border-2 border-purple-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    placeholder="Auto"
+                  />
+                </div>
+                <motion.button
+                  whileHover={{ scale: 1.1, rotate: 90 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setKeepRatio(!keepRatio)}
+                  className={`p-3 rounded-lg transition-all mt-6 ${
+                    keepRatio
+                      ? 'bg-purple-500 text-white shadow-md'
+                      : 'bg-gray-100 text-gray-500'
+                  }`}
+                  title={keepRatio ? 'Aspect ratio locked' : 'Aspect ratio unlocked'}
+                >
+                  <Maximize2 size={18} />
+                </motion.button>
+                <div className="flex-1">
+                  <label className="text-xs text-purple-600 font-medium mb-1 block">Height</label>
+                  <input
+                    type="number"
+                    value={imageHeight}
+                    onChange={(e) => handleHeightChange(e.target.value)}
+                    className="w-full px-3 py-2 border-2 border-purple-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    placeholder="Auto"
                   />
                 </div>
               </div>
+            </Card>
+          </motion.div>
+        )}
 
-              {/* Size Controls */}
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-2">
-                  Size (pixels)
-                </label>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1">
-                    <label className="text-xs text-gray-500">Width</label>
-                    <input
-                      type="number"
-                      value={imageWidth}
-                      onChange={(e) => handleWidthChange(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Auto"
-                    />
-                  </div>
-                  <button
-                    onClick={() => setKeepRatio(!keepRatio)}
-                    className={`p-2 rounded-lg transition-colors mt-4 ${
-                      keepRatio
-                        ? 'bg-blue-100 text-blue-600'
-                        : 'bg-gray-100 text-gray-500'
-                    }`}
-                    title={keepRatio ? 'Aspect ratio locked' : 'Aspect ratio unlocked'}
-                  >
-                    <Maximize2 size={18} />
-                  </button>
-                  <div className="flex-1">
-                    <label className="text-xs text-gray-500">Height</label>
-                    <input
-                      type="number"
-                      value={imageHeight}
-                      onChange={(e) => handleHeightChange(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Auto"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
-          <button
+        {/* Actions */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="flex gap-3 pt-2"
+        >
+          <Button
+            variant="secondary"
+            size="lg"
             onClick={onClose}
-            className="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+            className="flex-1"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
             onClick={handleInsertImage}
             disabled={!imagePreview}
-            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            icon={ImagePlus}
+            className="flex-1"
           >
-            <Image size={16} />
             Insert Image
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </motion.div>
+      </motion.div>
+    </Modal>
   );
 };
 

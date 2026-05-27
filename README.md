@@ -1,6 +1,28 @@
 # Word Clone - Professional DOCX Editor
 
+[![Nightly Build](https://github.com/ttky123/word-clone/actions/workflows/build-portable.yml/badge.svg)](https://github.com/ttky123/word-clone/actions/workflows/build-portable.yml)
+[![Latest Release](https://img.shields.io/github/v/release/ttky123/word-clone?include_prereleases&label=nightly)](https://github.com/ttky123/word-clone/releases/tag/nightly)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 MS Word 및 Google Docs와 완벽히 호환되는 데스크톱 DOCX 편집 프로그램입니다.
+
+## 📥 다운로드
+
+### 🌙 Nightly Builds (최신 버전)
+**자동 빌드 - main 브랜치에 push할 때마다 업데이트됩니다.**
+
+| Platform | Download | 특징 |
+|----------|----------|------|
+| 🪟 **Windows** | [WordClone-Portable.exe](https://github.com/ttky123/word-clone/releases/download/nightly/WordClone-Windows-Portable.exe) | 설치 없이 바로 실행 |
+| 🍎 **macOS** | [WordClone-Portable.zip](https://github.com/ttky123/word-clone/releases/download/nightly/WordClone-macOS-Portable.zip) | Intel + Apple Silicon |
+
+> 💡 **Nightly 빌드란?** 개발 중인 최신 기능이 포함된 자동 빌드입니다. 
+> 상세 정보: [NIGHTLY_BUILDS.md](NIGHTLY_BUILDS.md)
+
+### 📦 Stable Releases
+안정화된 버전은 [Releases 페이지](https://github.com/ttky123/word-clone/releases)에서 다운로드하세요.
+
+---
 
 ## 🎯 주요 기능
 

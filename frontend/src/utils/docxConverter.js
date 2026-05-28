@@ -5,6 +5,8 @@
 export function documentContentToDelta(docContent) {
   const ops = [];
 
+  console.log('🔍 Converting DocumentContent to Delta, total paragraphs:', docContent.paragraphs.length);
+
   // Display header placeholder if present
   if (docContent.header && docContent.header.length > 0) {
     ops.push({
@@ -17,29 +19,38 @@ export function documentContentToDelta(docContent) {
   docContent.paragraphs.forEach((paragraph, paraIndex) => {
     // Handle tables
     if (paragraph.type === 'table' && paragraph.table) {
-      // Convert table to placeholder text for now
-      // In the future, this can be replaced with quill-better-table integration
       const table = paragraph.table;
       const rows = table.rows.length;
       const cols = table.rows[0]?.cells.length || 0;
 
-      // Insert table placeholder
+      // Insert table using custom TableBlot with full data
       ops.push({
-        insert: `[Table: ${rows} rows × ${cols} columns]`,
-        attributes: { italic: true, color: '#666666' }
+        insert: {
+          table: {
+            rows,
+            cols,
+            tableData: table  // Pass entire table data for rendering
+          }
+        }
       });
-      ops.push({ insert: '\n' });
 
-      // Store table data as custom attribute for round-trip conversion
-      // Note: This will be stored in Quill's internal format but won't be visible
-      // TODO: Implement proper table rendering with quill-better-table or custom blot
       return;
     }
 
     // Handle text paragraphs
-    paragraph.runs.forEach(run => {
-      // Handle images
-      if (run.isImage && run.imageData) {
+    paragraph.runs.forEach((run, runIndex) => {
+      // Debug logging for every run
+      if (paraIndex < 5 || run.image) {  // Log first 5 paragraphs and any image runs
+        console.log(`Para ${paraIndex}, Run ${runIndex}:`, {
+          hasImage: !!run.image,
+          hasImageData: !!run.imageData,
+          imageType: run.imageType,
+          textLength: run.text?.length || 0
+        });
+      }
+
+      // Handle images (note: Java boolean 'isImage' becomes 'image' in JSON)
+      if (run.image && run.imageData) {
         // Quill expects images in data URL format
         const mimeType = run.imageType === 'jpg' || run.imageType === 'jpeg' ? 'image/jpeg' :
                         run.imageType === 'png' ? 'image/png' :
@@ -47,6 +58,12 @@ export function documentContentToDelta(docContent) {
                         run.imageType === 'bmp' ? 'image/bmp' : 'image/png';
 
         const dataUrl = `data:${mimeType};base64,${run.imageData}`;
+        console.log('📷 Inserting image:', {
+          type: run.imageType,
+          dataLength: run.imageData.length,
+          width: run.imageWidth,
+          height: run.imageHeight
+        });
         ops.push({ insert: { image: dataUrl } });
         return;
       }
@@ -266,7 +283,7 @@ function processNode(node, runs, inheritedStyles) {
             }
           }
 
-          // Create image run
+          // Create image run (note: use 'image' not 'isImage' for JSON compatibility)
           runs.push({
             text: '',
             bold: false,
@@ -277,7 +294,7 @@ function processNode(node, runs, inheritedStyles) {
             fontSize: 11,
             color: '#000000',
             backgroundColor: '',
-            isImage: true,
+            image: true,
             imageData: imageData,
             imageWidth: imageWidth,
             imageHeight: imageHeight,
@@ -373,7 +390,7 @@ function createRun(text, styles) {
     fontSize: styles.fontSize || 11,
     color: styles.color || '#000000',
     backgroundColor: styles.backgroundColor || '',
-    isImage: false,
+    image: false,
     imageData: null,
     imageWidth: 0,
     imageHeight: 0,
@@ -393,7 +410,7 @@ function createEmptyRun() {
     fontSize: 11,
     color: '#000000',
     backgroundColor: '',
-    isImage: false,
+    image: false,
     imageData: null,
     imageWidth: 0,
     imageHeight: 0,

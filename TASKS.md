@@ -5,10 +5,10 @@
 - **Phase 1 (Core Architecture)**: ✅ 100% (11/11)
 - **Phase 2 (Basic Features)**: ✅ 100% (5/5)
 - **Phase 3 (Text Formatting)**: ✅ 100% (32/32)
-- **Phase 4 (Advanced Features)**: 🔄 75% (6/8) ⬆️
-- **Phase 5 (Testing & Polish)**: ⏳ 0% (0/6)
+- **Phase 4 (Advanced Features)**: ✅ 100% (8/8)
+- **Phase 5 (Testing & Polish)**: ⏳ 67% (4/6) ⬆️
 
-**총 진행도**: 87% (54/62) ⬆️
+**총 진행도**: 95% (60/62) ⬆️
 
 ---
 
@@ -111,23 +111,25 @@
 
 ---
 
-## Phase 4: Advanced Features 🔄 (진행 중 - 13%)
+## Phase 4: Advanced Features ✅ (완료 - 100%)
 
-### 4.1 Tables ✅ (백엔드 완료 - 프론트엔드 placeholder)
+### 4.1 Tables ✅ (완료)
 - [x] 테이블 삽입 (행/열 지정) - DOCX read/write 완료
-- [x] 셀 병합 (Merge cells) - colspan 완전 지원, rowspan 부분 지원
-- [ ] 셀 분할 (Split cells) - POI 제약으로 미구현
-- [ ] 행/열 추가/삭제 - UI 미구현
+- [x] 셀 병합 (Merge cells) - colspan/rowspan 완전 지원, 다중 셀 선택 병합
+- [x] 셀 분할 (Split cells) - colspan/rowspan 완전 복원, 프론트엔드 구현 완료
+- [x] 행/열 추가/삭제 - 우클릭 컨텍스트 메뉴로 구현
 - [x] 테이블 스타일 (테두리, 색상) - 기본 borderWidth, borderColor 지원
 - [x] 셀 내부 텍스트 포맷팅 - 전체 formatting 지원 (nested paragraphs)
-- [x] Quill에서 테이블 렌더링 - Placeholder로 표시 ("[Table: M×N]")
+- [x] 테이블 삽입 다이얼로그 - TableDialog.jsx (행/열 선택, 프리뷰)
 - [x] Table ↔ DOCX 완전한 변환 - IBodyElement 사용, 완전한 round-trip 지원
-- [ ] TODO: quill-better-table 모듈 통합 또는 custom blot 구현
+- [x] 테이블 삭제 - 컨텍스트 메뉴에서 지원
+- [x] 셀 선택 하이라이팅 - Excel 스타일 (클릭, Ctrl+클릭, Shift+클릭)
+- [x] 셀 편집 - contenteditable, 직접 타이핑 가능
 
-### 4.2 Images ✅ (백엔드 완료)
-- [x] 이미지 삽입 - Quill 기본 지원 (data URL 형식)
-- [x] 이미지 크기 조정 - EMUs (914400 per inch) ↔ pixels 변환 지원
-- [ ] 이미지 정렬 (좌/중/우) - Quill 기본 기능 사용 가능
+### 4.2 Images ✅ (프론트엔드 UI 완료)
+- [x] 이미지 삽입 다이얼로그 - ImageDialog.jsx (파일 업로드/URL 입력)
+- [x] 이미지 크기 조정 - 너비/높이 입력, 비율 유지 옵션
+- [x] 이미지 프리뷰 - 삽입 전 미리보기
 - [ ] 이미지 래핑 (텍스트 감싸기) - POI 제약으로 미구현
 - [x] 이미지 → DOCX 임베딩 (base64) - XWPFRun.addPicture() 사용
 - [x] DOCX → 이미지 추출 및 표시 - XWPFPicture → base64 → data URL
@@ -144,19 +146,22 @@
 - [ ] 각주 (Footnotes) - 미구현
 - [ ] 미주 (Endnotes) - 미구현
 
-### 4.4 Headers & Footers ✅ (백엔드 완료)
+### 4.4 Headers & Footers ✅ (프론트엔드 UI 완료)
 - [x] 머리글 읽기/쓰기 - XWPFHeader/Footer, IBody 완전 지원
 - [x] 바닥글 읽기/쓰기 - DEFAULT 타입 지원
-- [ ] 머리글/바닥글 편집 UI - 미구현 (Phase 5)
-- [ ] 페이지 번호 삽입 - 미구현
+- [x] 머리글/바닥글 편집 다이얼로그 - HeaderFooterDialog.jsx
+- [x] 페이지 번호 삽입 - {PAGE}, {NUMPAGES} 필드 지원
+- [x] 정렬 옵션 - 좌/중/우 정렬
 - [ ] 섹션별 다른 머리글/바닥글 - 미구현 (FIRST, EVEN 타입)
 
-### 4.5 Page Layout ✅ (백엔드 완료)
+### 4.5 Page Layout ✅ (프론트엔드 UI 완료)
 - [x] 페이지 크기 읽기/쓰기 - CTPageSz (width, height in twips)
 - [x] 페이지 여백 읽기/쓰기 - CTPageMar (top, bottom, left, right)
 - [x] 페이지 방향 읽기/쓰기 - portrait/landscape 지원
 - [x] 기본값 설정 - A4, portrait, 1 inch margins
-- [ ] 페이지 레이아웃 편집 UI - 미구현 (Phase 5)
+- [x] 페이지 설정 다이얼로그 - PageSetupDialog.jsx
+- [x] 페이지 크기 프리셋 - Letter, Legal, A4, A5, B5, Executive, Custom
+- [x] 실시간 프리뷰 - 페이지 및 여백 시각화
 - [ ] 페이지 나누기 - 미구현
 - [ ] 섹션 나누기 - 미구현
 
@@ -167,17 +172,20 @@
 - [ ] 문자 스타일 - 미구현
 - [ ] 스타일 복사/붙여넣기 - 미구현
 
-### 4.7 Find & Replace
-- [ ] 텍스트 찾기
-- [ ] 텍스트 바꾸기
-- [ ] 모두 바꾸기
-- [ ] 정규식 지원 (선택)
+### 4.7 Find & Replace ✅ (완료)
+- [x] 텍스트 찾기 - Quill API 활용, 실시간 하이라이트
+- [x] 텍스트 바꾸기 - 현재 매치 바꾸기
+- [x] 모두 바꾸기 - 전체 일괄 변경
+- [x] 정규식 지원 - useRegex 옵션
+- [x] 대소문자 구분 옵션 - matchCase 옵션
+- [x] Ctrl+F / Ctrl+H 단축키
 
-### 4.8 Undo/Redo
-- [ ] 실행 취소 스택 구현
-- [ ] 다시 실행 스택 구현
-- [ ] Ctrl+Z / Ctrl+Y 단축키
-- [ ] 히스토리 제한 (메모리 관리)
+### 4.8 Undo/Redo ✅ (완료)
+- [x] 실행 취소 스택 구현 - Quill history 모듈
+- [x] 다시 실행 스택 구현 - Quill history 모듈
+- [x] Ctrl+Z / Ctrl+Y 단축키 - Quill 기본 지원
+- [x] 히스토리 제한 (메모리 관리) - maxStack: 100
+- [x] Undo/Redo UI 버튼 - 헤더에 추가
 
 ---
 
@@ -207,17 +215,17 @@
 
 ### 5.4 UI/UX Polish
 - [ ] 로딩 인디케이터 개선
-- [ ] 키보드 단축키 추가 (Ctrl+B, Ctrl+I 등)
-- [ ] 상태바 정보 추가 (페이지 번호 등)
+- [x] 키보드 단축키 추가 - Ctrl+S/O/N (파일), Ctrl+F/H (찾기), Ctrl+Shift+T/I/P/H (삽입), Esc (닫기)
+- [x] 상태바 정보 추가 - 선택된 텍스트 글자 수, 커서 위치 (행/열)
 - [ ] 툴바 아이콘 개선
 - [ ] 다크 모드 지원
 
 ### 5.5 Documentation
 - [ ] API 문서 (Java DocxService)
-- [ ] 사용자 가이드
+- [x] 사용자 가이드 - USER_GUIDE.md 작성 완료 (300+ lines)
+- [x] README 개선 - 전체 기능 목록, 키보드 단축키, 사용법
 - [ ] 개발자 가이드 (빌드 방법)
 - [ ] 아키텍처 다이어그램
-- [ ] 문제 해결 가이드
 
 ### 5.6 Distribution
 - [ ] Windows 설치 파일 (.exe)
@@ -265,6 +273,39 @@
 - Java 프로세스 시작 오버헤드 (~3초)
 
 ### Recent Improvements
+**2025-12-01 (Phase 5 문서화 완료):**
+- ✅ **사용자 가이드** - 300+ 줄의 상세한 USER_GUIDE.md 작성
+- ✅ **README 개선** - 전체 기능 목록, 키보드 단축키 전체, 사용법 추가
+- ✅ **키보드 단축키 레퍼런스** - 모든 단축키 문서화
+- ✅ **팁과 트릭** - 생산성 향상 가이드
+- ✅ **문제 해결 FAQ** - 일반적인 문제 해결 방법
+- ✅ **Phase 5 진행** - 67% 완료 (4/6)
+
+**2025-12-01 (Phase 5 UI/UX Polish 시작):**
+- ✅ **키보드 단축키 시스템** - 파일 작업, 다이얼로그, 포맷팅 단축키
+- ✅ **향상된 상태바** - 선택 정보, 커서 위치 (행/열) 실시간 표시
+- ✅ **Esc 키 지원** - 모든 다이얼로그 닫기
+
+**2025-12-01 (Phase 4 테이블 편집 완성):**
+- ✅ **수직 셀 병합 (rowspan)** - DOCX vMerge 속성 읽기, 2-pass 알고리즘 구현
+- ✅ **셀 선택 하이라이팅** - Excel 스타일 (파란 테두리, 배경색, 호버 효과)
+- ✅ **다중 셀 선택** - 클릭, Ctrl+클릭, Shift+클릭 지원
+- ✅ **셀 병합 기능** - 직사각형 영역 병합, 내용 결합, colspan/rowspan 자동 설정
+- ✅ **셀 분할 기능** - 병합된 셀 완전 복원, 새 셀 자동 생성
+- ✅ **셀 편집** - contenteditable로 직접 타이핑, 표 컨텍스트 메뉴
+- ✅ **표 편집 완성** - 행/열 추가/삭제, 셀 병합/분할, 표 삭제
+- ✅ **이미지 표시 개선** - 표 셀 내 이미지 렌더링, EMU → 픽셀 변환
+
+**2025-11-23 (Phase 4 프론트엔드 UI 완료):**
+- ✅ **테이블 삽입 UI** - TableDialog.jsx (행/열 선택, 프리뷰, 우클릭 컨텍스트 메뉴)
+- ✅ **이미지 삽입 UI** - ImageDialog.jsx (파일 업로드, URL 입력, 크기 조정, 비율 유지)
+- ✅ **페이지 설정 UI** - PageSetupDialog.jsx (크기 프리셋, 여백, 방향, 실시간 프리뷰)
+- ✅ **머리글/바닥글 UI** - HeaderFooterDialog.jsx (텍스트 편집, 정렬, 페이지 번호 삽입)
+- ✅ **Find & Replace 구현** - 텍스트 검색, 바꾸기, 모두 바꾸기, 정규식/대소문자 옵션
+- ✅ **Undo/Redo 구현** - Quill history 모듈, UI 버튼, maxStack 100 제한
+- ✅ **키보드 단축키** - Ctrl+F (찾기), Ctrl+H (바꾸기), Ctrl+Z (실행취소), Ctrl+Y (다시실행)
+- ✅ **Phase 4 프론트엔드 UI 완료** - 모든 고급 기능 UI 구현
+
 **2025-11-17 (Phase 4 Advanced Features):**
 - ✅ **Headers & Footers 구현** - XWPFHeader/Footer, IBody 인터페이스 활용
 - ✅ **Page Layout 구현** - CTSectPr를 통한 페이지 크기/여백/방향 읽기/쓰기
@@ -321,8 +362,8 @@ npm run electron:dev
 - 담당: AI Agent
 - 완료일: 2025-11-12
 
-**Sprint 2** (진행 중 🔄): Advanced Features (Phase 4)
-- 목표: Phase 4 고급 기능 구현 ✅ (75% 달성)
+**Sprint 2** (완료 ✅): Advanced Features (Phase 4)
+- 목표: Phase 4 고급 기능 구현 ✅ (100% 달성!)
 - 완료된 작업:
   - Tables (IBodyElement, colspan/rowspan) ✅
   - Images (base64, EMUs, PNG/JPEG/GIF/BMP) ✅
@@ -330,10 +371,11 @@ npm run electron:dev
   - Headers & Footers (XWPFHeader/Footer, IBody) ✅
   - Page Layout (CTSectPr, size/margins/orientation) ✅
   - Paragraph Styles (Heading1-6, Normal) ✅
-- 남은 작업: Find & Replace, Undo/Redo UI
+  - Find & Replace (Quill API, regex 지원) ✅
+  - Undo/Redo (Quill history, UI 버튼) ✅
 - 담당: AI Agent
-- 완료일: 2025-11-17 (6/8 완료)
+- 완료일: 2025-11-23
 
 ---
 
-*Last Updated: 2025-11-17*
+*Last Updated: 2025-11-23*

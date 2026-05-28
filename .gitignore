@@ -10,3 +10,6 @@ frontend/jre/
 *~
 .env
 .env.local
+*.class
+*.jar
+target/*

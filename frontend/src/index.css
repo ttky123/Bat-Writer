@@ -17,38 +17,175 @@ body {
   box-sizing: border-box;
 }
 
-/* Quill editor styles */
+/* Ensure header buttons are clickable */
+header {
+  position: relative !important;
+  z-index: 100 !important;
+}
+
+header button {
+  position: relative;
+  z-index: 101;
+  pointer-events: auto !important;
+}
+
+/* Quill editor styles - Clean & Scrivener-inspired */
 .ql-container {
-  font-family: 'Calibri', 'Times New Roman', Arial, sans-serif;
-  font-size: 11pt; /* Default DOCX font size */
+  font-family: 'Georgia', 'Calibri', 'Times New Roman', serif;
+  font-size: 12pt;
+  border: none !important;
+}
+
+.ql-toolbar {
+  z-index: 10 !important;
+  position: relative !important;
+  border: none !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  background: #fafafa !important;
+  padding: 8px 12px !important;
+}
+
+.ql-toolbar .ql-stroke {
+  stroke: #6b7280 !important;
+}
+
+.ql-toolbar .ql-fill {
+  fill: #6b7280 !important;
+}
+
+.ql-toolbar .ql-picker-label {
+  color: #374151 !important;
+}
+
+.ql-toolbar button:hover,
+.ql-toolbar button:focus {
+  color: #1f2937 !important;
+}
+
+.ql-toolbar button:hover .ql-stroke,
+.ql-toolbar button:focus .ql-stroke {
+  stroke: #1f2937 !important;
+}
+
+.ql-toolbar button.ql-active,
+.ql-toolbar .ql-picker-label.ql-active {
+  color: #2563eb !important;
+}
+
+.ql-toolbar button.ql-active .ql-stroke {
+  stroke: #2563eb !important;
+}
+
+.ql-toolbar button.ql-active .ql-fill {
+  fill: #2563eb !important;
+}
+
+/* Clean editor area */
+.quill-clean .ql-container {
+  font-size: 12pt;
+  line-height: 1.6;
 }
 
 .ql-editor {
   min-height: 500px;
-  padding: 60px 80px;
+  padding: 80px 120px;
   background: white;
-  font-size: 11pt; /* Default DOCX font size */
+  font-size: 12pt;
+  line-height: 1.7;
+  color: #1f2937;
 }
 
 .ql-editor p {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
-/* Custom scrollbar */
+.ql-editor h1,
+.ql-editor h2,
+.ql-editor h3 {
+  font-weight: 600;
+  color: #111827;
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
+
+/* Focus on writing - hide toolbar when not needed */
+.quill-clean:not(:focus-within) .ql-toolbar {
+  opacity: 0.6;
+  transition: opacity 0.3s ease;
+}
+
+.quill-clean:focus-within .ql-toolbar {
+  opacity: 1;
+}
+
+/* Custom scrollbar - Clean & Minimal */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 5px;
+  background: #d1d5db;
+  border-radius: 4px;
+  transition: background 0.2s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: #9ca3af;
+}
+
+/* For Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+
+/* Custom table blot styles */
+.ql-table-embed {
+  margin: 10px 0;
+  width: 100%;
+}
+
+.ql-table-embed table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+  border: 1px solid #ddd;
+}
+
+.ql-table-embed td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  min-height: 30px;
+  min-width: 50px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Selected cell highlighting (Excel-style) */
+.ql-table-embed td.cell-selected {
+  background-color: #D6E9F8 !important;
+  border: 2px solid #0078D4 !important;
+  box-shadow: inset 0 0 0 1px #0078D4;
+}
+
+/* Hover effect for cells */
+.ql-table-embed td:hover:not(.cell-selected) {
+  background-color: #f5f5f5;
+}
+
+/* Scary Mode animations */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+  20%, 40%, 60%, 80% { transform: translateX(10px); }
+}
+
+.animate-shake {
+  animation: shake 0.5s infinite;
 }

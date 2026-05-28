@@ -48,10 +48,22 @@
       "buildResources": "build"
     },
     "mac": {
-      "target": "dmg"
+      "target": "dmg",
+      "extraResources": [
+        {
+          "from": "jre/mac",
+          "to": "jre"
+        }
+      ]
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "extraResources": [
+        {
+          "from": "jre/win",
+          "to": "jre"
+        }
+      ]
     },
     "linux": {
       "target": "AppImage"

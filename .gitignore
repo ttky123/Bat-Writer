@@ -1,5 +1,6 @@
 node_modules/
 dist/
+frontend/jre/
 .DS_Store
 *.log
 .vscode/

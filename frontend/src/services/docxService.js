@@ -55,11 +55,17 @@ class DocxService {
 
     console.log('Starting Java backend from:', jarPath);
 
-    // Spawn Java process with verbose logging
-    console.log('Spawning Java process with command:', 'java -jar', jarPath);
-    this.javaProcess = spawn('java', ['-jar', jarPath], {
+    // Use bundled JRE if available, otherwise fall back to system java
+    const javaExe = process.platform === 'win32' ? 'java.exe' : 'java';
+    const bundledJava = process.resourcesPath
+      ? path.join(process.resourcesPath, 'jre', 'bin', javaExe)
+      : null;
+    const javaCmd = (bundledJava && fs.existsSync(bundledJava)) ? bundledJava : 'java';
+    console.log('Using Java:', javaCmd);
+
+    this.javaProcess = spawn(javaCmd, ['-jar', jarPath], {
       stdio: ['pipe', 'pipe', 'pipe'],
-      cwd: path.dirname(jarPath)  // Set working directory to JAR location
+      cwd: path.dirname(jarPath)
     });
 
     console.log('Java process PID:', this.javaProcess.pid);

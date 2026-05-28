@@ -38,6 +38,12 @@
       "dist/**/*",
       "electron/**/*"
     ],
+    "extraResources": [
+      {
+        "from": "../target/word-clone-1.0.0.jar",
+        "to": "backend/word-clone.jar"
+      }
+    ],
     "directories": {
       "buildResources": "build"
     },
@@ -49,6 +55,12 @@
     },
     "linux": {
       "target": "AppImage"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   }
 }

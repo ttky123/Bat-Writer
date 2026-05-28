@@ -32,13 +32,12 @@ class DocxService {
     const path = window.require('path');
     const fs = window.require('fs');
 
-    // Find JAR file
-    // In development: running from frontend directory, go up to project root
-    // Try multiple possible paths
+    // Find JAR file - packaged app uses process.resourcesPath, dev uses relative paths
     const possiblePaths = [
-      path.join(process.cwd(), '../target/word-clone-1.0.0.jar'),  // from frontend dir
-      path.join(process.cwd(), 'target/word-clone-1.0.0.jar'),     // from project root
-      path.resolve(__dirname, '../../target/word-clone-1.0.0.jar') // relative to this file
+      path.join(process.resourcesPath || '', 'backend', 'word-clone.jar'), // packaged app
+      path.join(process.cwd(), '../target/word-clone-1.0.0.jar'),          // dev: from frontend dir
+      path.join(process.cwd(), 'target/word-clone-1.0.0.jar'),             // dev: from project root
+      path.resolve(__dirname, '../../target/word-clone-1.0.0.jar')         // dev: relative to file
     ];
 
     let jarPath = null;

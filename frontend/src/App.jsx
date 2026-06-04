@@ -852,7 +852,7 @@ function App() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <FileText size={20} className="text-gray-700" />
-              <h1 className="text-lg font-semibold text-gray-800">Word Clone</h1>
+              <h1 className="text-lg font-semibold text-gray-800">BatWriter</h1>
               <span className="text-gray-400 text-sm">•</span>
               <span className="text-gray-600 text-sm font-medium">{currentFileName}</span>
               {!backendReady && (

@@ -1,8 +1,8 @@
 {
-  "name": "word-clone",
+  "name": "batwriter",
   "version": "1.0.0",
   "description": "Professional DOCX editor with modern UI - inspired by Scrivener",
-  "author": "Word Clone Team",
+  "author": "BatWriter Team",
   "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
@@ -40,9 +40,9 @@
     "wait-on": "^7.2.0"
   },
   "build": {
-    "appId": "com.wordclone.app",
-    "productName": "Word Clone",
-    "copyright": "Copyright © 2024 Word Clone Team",
+    "appId": "com.batwriter.app",
+    "productName": "BatWriter",
+    "copyright": "Copyright © 2024 BatWriter Team",
     "files": [
       "dist/**/*",
       "electron/**/*",
@@ -103,7 +103,7 @@
           "arch": ["x64"]
         }
       ],
-      "publisherName": "Word Clone Team",
+      "publisherName": "BatWriter Team",
       "requestedExecutionLevel": "asInvoker",
       "extraResources": [
         {
@@ -117,7 +117,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Word Clone"
+      "shortcutName": "BatWriter",
+      "include": "build/installer.nsh"
     },
     "linux": {
       "target": ["AppImage"],

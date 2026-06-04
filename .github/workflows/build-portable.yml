@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:  # 수동 실행도 가능
+  workflow_dispatch:
 
 jobs:
   version:
@@ -17,27 +17,19 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # 전체 히스토리 가져오기
+          fetch-depth: 0
 
       - name: Generate version
         id: version
         run: |
-          # 커밋 카운트로 빌드 넘버 생성
           BUILD_NUMBER=$(git rev-list --count HEAD)
-
-          # 날짜 기반 버전 (년.월.빌드넘버)
           VERSION="$(date +%Y.%-m).${BUILD_NUMBER}"
-
-          # 짧은 커밋 해시
           SHORT_SHA=$(git rev-parse --short HEAD)
-
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "build_number=${BUILD_NUMBER}" >> $GITHUB_OUTPUT
           echo "short_sha=${SHORT_SHA}" >> $GITHUB_OUTPUT
-
           echo "📦 Version: ${VERSION}"
           echo "🔢 Build: ${BUILD_NUMBER}"
-          echo "🔑 Commit: ${SHORT_SHA}"
 
   build-backend:
     name: Build Java Backend
@@ -61,7 +53,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: backend-jar
-          path: target/*.jar
+          path: target/word-clone-*.jar
+          exclude: target/original-*.jar
           retention-days: 7
 
   build-windows-portable:
@@ -79,6 +72,18 @@ jobs:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Create minimal JRE with jlink
+        run: |
+          $modules = "java.base,java.desktop,java.security.jgss,java.sql,java.xml.crypto,java.logging,java.naming,jdk.unsupported,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.zipfs"
+          & "$env:JAVA_HOME\bin\jlink.exe" --add-modules $modules --strip-debug --no-man-pages --no-header-files --compress=2 --output "frontend\jre\win"
+          Write-Host "✅ JRE created: $(Get-ChildItem frontend\jre\win | Measure-Object | Select-Object -ExpandProperty Count) items"
+
       - name: Update version in package.json
         working-directory: frontend
         run: |
@@ -92,7 +97,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: backend-jar
-          path: frontend/electron/backend
+          path: target
 
       - name: Install dependencies
         working-directory: frontend
@@ -104,9 +109,8 @@ jobs:
 
       - name: Build Windows portable
         working-directory: frontend
-        run: npm run build:win
+        run: npx electron-builder --win portable --x64
         env:
-          # Portable 버전만 빌드하도록 설정
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
       - name: Rename portable with version
@@ -115,13 +119,15 @@ jobs:
           $version = "${{ needs.version.outputs.version }}"
           $build = "${{ needs.version.outputs.build_number }}"
 
-          # Portable exe 파일 찾기 (설치 파일이 아닌 것)
-          $portable = Get-ChildItem -Filter "Word Clone *.exe" | Where-Object { $_.Name -notlike "*Setup*" } | Select-Object -First 1
+          $portable = Get-ChildItem -Filter "BatWriter*.exe" | Where-Object { $_.Name -notlike "*Setup*" } | Select-Object -First 1
 
           if ($portable) {
-            $newName = "WordClone-${version}-build${build}-Windows-Portable.exe"
+            $newName = "BatWriter-${version}-build${build}-Windows-Portable.exe"
             Rename-Item $portable.FullName $newName
             Write-Host "✅ Renamed to: $newName"
+          } else {
+            Write-Host "⚠️ No portable EXE found. Files in release dir:"
+            Get-ChildItem
           }
 
       - name: Upload Windows Portable
@@ -146,6 +152,18 @@ jobs:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Create minimal JRE with jlink
+        run: |
+          MODULES="java.base,java.desktop,java.security.jgss,java.sql,java.xml.crypto,java.logging,java.naming,jdk.unsupported,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.zipfs"
+          $JAVA_HOME/bin/jlink --add-modules $MODULES --strip-debug --no-man-pages --no-header-files --compress=2 --output frontend/jre/mac
+          echo "✅ JRE created ($(du -sh frontend/jre/mac | cut -f1))"
+
       - name: Update version in package.json
         working-directory: frontend
         run: |
@@ -157,7 +175,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: backend-jar
-          path: frontend/electron/backend
+          path: target
 
       - name: Install dependencies
         working-directory: frontend
@@ -167,9 +185,9 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Build macOS app (zip only for portable)
+      - name: Build macOS zip (portable)
         working-directory: frontend
-        run: npm run build:mac
+        run: npx electron-builder --mac zip
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
@@ -179,24 +197,23 @@ jobs:
           VERSION="${{ needs.version.outputs.version }}"
           BUILD="${{ needs.version.outputs.build_number }}"
 
-          # ZIP 파일 찾아서 이름 변경
-          if [ -f "Word Clone-${VERSION}-mac.zip" ]; then
-            mv "Word Clone-${VERSION}-mac.zip" "WordClone-${VERSION}-build${BUILD}-macOS-Portable.zip"
-            echo "✅ Renamed macOS portable to: WordClone-${VERSION}-build${BUILD}-macOS-Portable.zip"
-          fi
+          echo "Files in release dir:"
+          ls -la
 
-          # Universal binary인 경우
-          if [ -f "Word Clone-${VERSION}-mac-universal.zip" ]; then
-            mv "Word Clone-${VERSION}-mac-universal.zip" "WordClone-${VERSION}-build${BUILD}-macOS-Universal-Portable.zip"
-            echo "✅ Renamed macOS universal to: WordClone-${VERSION}-build${BUILD}-macOS-Universal-Portable.zip"
-          fi
+          for f in BatWriter-*.zip; do
+            if [ -f "$f" ]; then
+              ARCH=$(echo "$f" | grep -o 'arm64\|x64' || echo "universal")
+              NEW="BatWriter-${VERSION}-build${BUILD}-macOS-${ARCH}-Portable.zip"
+              mv "$f" "$NEW"
+              echo "✅ Renamed: $f → $NEW"
+            fi
+          done
 
       - name: Upload macOS Portable
         uses: actions/upload-artifact@v4
         with:
           name: macos-portable-${{ needs.version.outputs.version }}
-          path: |
-            frontend/release/*Portable.zip
+          path: frontend/release/*Portable.zip
           retention-days: 30
 
   create-nightly-release:
@@ -239,11 +256,10 @@ jobs:
           tag_name: nightly
           name: "🌙 Nightly Build - ${{ needs.version.outputs.version }}"
           body: |
-            # 🚀 Nightly Build - Portable Versions
+            # 🚀 BatWriter Nightly Build
 
             **Version:** `${{ needs.version.outputs.version }}`
             **Build:** `#${{ needs.version.outputs.build_number }}`
-            **Date:** `${{ github.event.head_commit.timestamp }}`
             **Commit:** `${{ github.sha }}`
 
             ---
@@ -251,34 +267,17 @@ jobs:
             ## 📦 Downloads
 
             ### Windows
-            - **WordClone-Portable.exe** - 설치 없이 바로 실행
-              - 다운로드 후 바로 실행 가능
-              - USB에 넣어서 이동 가능
-              - 설정이 실행 파일과 같은 폴더에 저장됨
+            - **BatWriter-Portable.exe** — 설치 없이 바로 실행 가능
 
             ### macOS
-            - **WordClone-Portable.zip** - 압축 해제 후 실행
-              - Intel Mac & Apple Silicon 지원
-              - 압축 해제 후 Applications 폴더로 드래그
-              - 또는 바로 실행
-
-            ---
-
-            ## 📝 Recent Changes
-
-            ${{ github.event.head_commit.message }}
+            - **BatWriter-Portable.zip** — 압축 해제 후 실행
 
             ---
 
             ## ⚠️ Note
+            자동 빌드된 nightly 버전입니다. 최신 기능이 포함되나 테스트 중인 기능이 있을 수 있습니다.
 
-            This is an **automated nightly build** from the latest main branch.
-
-            - ✅ 최신 기능 포함
-            - ⚠️ 테스트 중인 기능이 포함될 수 있음
-            - 🔄 매일 업데이트됨 (main 브랜치 push 시)
-
-            Stable releases: [Releases Page](https://github.com/${{ github.repository }}/releases)
+            Stable: [Releases Page](https://github.com/${{ github.repository }}/releases)
           files: |
             artifacts/windows/*
             artifacts/macos/*
@@ -286,8 +285,3 @@ jobs:
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Update README badge
-        run: |
-          echo "✅ Nightly build released: ${{ needs.version.outputs.version }}"
-          echo "🔗 Download: https://github.com/${{ github.repository }}/releases/tag/nightly"

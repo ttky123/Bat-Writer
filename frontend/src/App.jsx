@@ -736,6 +736,22 @@ function App() {
         setEditorContent(html);
       }
 
+      // Sync pageSettings from document's page layout (map Java format → frontend format)
+      if (docContent.pageLayout) {
+        const pl = docContent.pageLayout;
+        setPageSettings({
+          width: pl.pageWidth,
+          height: pl.pageHeight,
+          orientation: pl.orientation || 'portrait',
+          margins: {
+            top: pl.marginTop,
+            bottom: pl.marginBottom,
+            left: pl.marginLeft,
+            right: pl.marginRight
+          }
+        });
+      }
+
       setStatus({ message: `Opened: ${result.fileName}`, type: 'success' });
 
     } catch (error) {
@@ -764,6 +780,19 @@ function App() {
 
       // Convert HTML to DocumentContent
       const docContent = htmlToDocumentContent(editorContent);
+
+      // Apply page settings (map frontend format → Java PageLayout format)
+      if (pageSettings && pageSettings.width) {
+        docContent.pageLayout = {
+          pageWidth: pageSettings.width,
+          pageHeight: pageSettings.height,
+          orientation: pageSettings.orientation,
+          marginTop: pageSettings.margins.top,
+          marginBottom: pageSettings.margins.bottom,
+          marginLeft: pageSettings.margins.left,
+          marginRight: pageSettings.margins.right
+        };
+      }
 
       // Write file via Java backend
       await docxService.writeDocx(docContent, result.filePath);

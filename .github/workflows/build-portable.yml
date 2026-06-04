@@ -243,45 +243,44 @@ jobs:
           echo "📦 Built artifacts:"
           ls -lhR artifacts/
 
-      - name: Delete old nightly release
+      - name: Delete old nightly release and tag
         run: |
-          gh release delete nightly --yes || true
-          git push origin :refs/tags/nightly || true
+          gh release delete nightly --yes --cleanup-tag || true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create Nightly Release
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: nightly
-          name: "🌙 Nightly Build - ${{ needs.version.outputs.version }}"
-          body: |
-            # 🚀 BatWriter Nightly Build
+        run: |
+          cat > /tmp/release-notes.md << 'EOF'
+          # 🚀 BatWriter Nightly Build
 
-            **Version:** `${{ needs.version.outputs.version }}`
-            **Build:** `#${{ needs.version.outputs.build_number }}`
-            **Commit:** `${{ github.sha }}`
+          **Version:** `${{ needs.version.outputs.version }}`
+          **Build:** `#${{ needs.version.outputs.build_number }}`
+          **Commit:** `${{ github.sha }}`
 
-            ---
+          ---
 
-            ## 📦 Downloads
+          ## 📦 Downloads
 
-            ### Windows
-            - **BatWriter-Portable.exe** — 설치 없이 바로 실행 가능
+          ### Windows
+          - **BatWriter-Portable.exe** — 설치 없이 바로 실행 가능
 
-            ### macOS
-            - **BatWriter-Portable.zip** — 압축 해제 후 실행
+          ### macOS
+          - **BatWriter-Portable.zip** — 압축 해제 후 실행
 
-            ---
+          ---
 
-            ## ⚠️ Note
-            자동 빌드된 nightly 버전입니다. 최신 기능이 포함되나 테스트 중인 기능이 있을 수 있습니다.
+          ## ⚠️ Note
+          자동 빌드된 nightly 버전입니다. 최신 기능이 포함되나 테스트 중인 기능이 있을 수 있습니다.
 
-            Stable: [Releases Page](https://github.com/${{ github.repository }}/releases)
-          files: |
-            artifacts/windows/*
+          Stable: [Releases Page](https://github.com/${{ github.repository }}/releases)
+          EOF
+
+          gh release create nightly \
+            --title "🌙 Nightly Build - ${{ needs.version.outputs.version }}" \
+            --notes-file /tmp/release-notes.md \
+            --prerelease \
+            artifacts/windows/* \
             artifacts/macos/*
-          draft: false
-          prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
